@@ -1719,35 +1719,12 @@ body.touch-active .ammo-mag {
     padding: 12px;
   }
 
+  #intro-screen {
+    padding: 0;
+  }
+
   .comic-stage {
-    padding: 66px 8px 116px;
-  }
-
-  .intro-topbar {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .signal-badge {
-    font-size: 0.7rem;
-    padding: 5px 10px;
-    flex-wrap: wrap;
-  }
-
-  .intro-controls-right {
-    width: 100%;
-    justify-content: flex-end;
-  }
-
-  .intro-subtitle-stage {
-    min-height: 86px;
-    padding: 8px 10px;
-    margin-bottom: 4px;
-  }
-
-  .intro-subtitle-line {
-    padding: 10px 14px;
-    font-size: 0.94rem;
+    padding: 0;
   }
 
   .briefing-card, .pause-card {
