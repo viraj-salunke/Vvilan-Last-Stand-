@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Vvilan: Last Stand</title>
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- PRE-GAME CINEMATIC STORY INTRO -->
+    <section id="intro-screen" class="overlay-screen active">
+      <video id="intro-video" class="intro-video" muted playsinline webkit-playsinline autoplay preload="auto">
+        <source src="/assets/intro-bg.mp4" type="video/mp4" />
+      </video>
+      <div id="intro-fallback-veil" class="intro-fallback-veil hidden"></div>
+      <div class="vignette"></div>
+      <div class="scanlines"></div>
+
+      <div class="intro-topbar">
+        <div class="signal-badge">
+          <span class="pulse-dot"></span>
+          <span>VVILAN EMERGENCY BROADCAST // ENCRYPTED CHANNEL 09</span>
+          <span id="intro-chapter-tag" class="intro-chapter-tag">01 // STANDBY</span>
+        </div>
+        <div class="intro-controls-right">
+          <button id="btn-intro-audio" class="ghost-btn audio-cta" type="button">AUDIO: ENABLE VOICE &amp; SCORE</button>
+          <button id="btn-intro-skip" class="ghost-btn" type="button">SKIP INTRO &gt;&gt;</button>
+        </div>
+      </div>
+
+      <div class="intro-stage cinematic">
+        <div id="intro-logo-wrap" class="intro-logo-wrap">
+          <div class="eyebrow">OPERATION LAST STAND</div>
+          <h1 class="game-title">VVILAN<span>: LAST STAND</span></h1>
+        </div>
+
+        <div id="intro-subtitle-stage" class="intro-subtitle-stage">
+          <p id="intro-subtitle-line" class="intro-subtitle-line"></p>
+        </div>
+
+        <div id="intro-cta" class="intro-cta hidden">
+          <button id="btn-begin-mission" class="primary-btn pulse-glow" type="button">
+            <span class="btn-tag">PRESS START</span>
+            <span class="btn-main">BEGIN MISSION</span>
+          </button>
+          <button id="btn-continue-campaign" class="secondary-btn hidden" type="button">
+            CONTINUE CAMPAIGN (<span id="continue-mission-label">MISSION 1</span>)
+          </button>
+        </div>
+      </div>
+
+      <div class="intro-progress-track">
+        <div id="intro-progress-fill" class="intro-progress-fill"></div>
+      </div>
+    </section>
+
+    <!-- MISSION BRIEFING / DEBRIEF OVERLAY -->
+    <section id="briefing-screen" class="overlay-screen hidden">
+      <div class="vignette"></div>
+      <div class="scanlines"></div>
+      <div class="briefing-card">
+        <div class="briefing-header">
+          <div>
+            <div id="briefing-kicker" class="eyebrow">TACTICAL TRANSMISSION</div>
+            <h2 id="briefing-title">MISSION 01 // LAST ORDERS</h2>
+            <div id="briefing-region" class="briefing-region">SECTOR: FALLEN COMMAND PLAZA</div>
+          </div>
+          <div class="briefing-badge" id="briefing-badge">ACT I</div>
+        </div>
+
+        <div class="briefing-body">
+          <div class="briefing-comms">
+            <div class="comms-label">&gt; INCOMING ENCRYPTED LOG</div>
+            <div id="briefing-text" class="typewriter-text"></div>
+          </div>
+
+          <div class="briefing-meta-grid">
+            <div class="meta-box">
+              <div class="meta-label">PRIMARY OBJECTIVE</div>
+              <div id="briefing-objective" class="meta-value">Locate the wounded General</div>
+            </div>
+            <div class="meta-box">
+              <div class="meta-label">SQUAD STRENGTH</div>
+              <div id="briefing-squad" class="meta-value">0 ALLIES (SOLO)</div>
+            </div>
+            <div class="meta-box">
+              <div class="meta-label">ACTIVE ARSENAL</div>
+              <div id="briefing-weapons" class="meta-value">V-9 Service Pistol</div>
+            </div>
+            <div class="meta-box">
+              <div class="meta-label">REWARD / UNLOCK</div>
+              <div id="briefing-reward" class="meta-value">Campaign Briefing</div>
+            </div>
+          </div>
+
+          <div id="debrief-stats" class="debrief-stats hidden">
+            <div class="stat-pill"><span>ELIMINATIONS</span><strong id="stat-kills">0</strong></div>
+            <div class="stat-pill"><span>HEADSHOTS</span><strong id="stat-headshots">0</strong></div>
+            <div class="stat-pill"><span>ACCURACY</span><strong id="stat-accuracy">0%</strong></div>
+            <div class="stat-pill"><span>TIME</span><strong id="stat-time">00:00</strong></div>
+          </div>
+        </div>
+
+        <div class="briefing-footer">
+          <div class="controls-hint-strip">
+            <span><kbd>WASD</kbd> Move</span>
+            <span><kbd>SHIFT</kbd> Sprint</span>
+            <span><kbd>C</kbd> Crouch</span>
+            <span><kbd>Q/E</kbd> Lean</span>
+            <span><kbd>F</kbd> Interact</span>
+            <span><kbd>R</kbd> Reload</span>
+            <span><kbd>G</kbd> Grenade</span>
+            <span><kbd>RMB</kbd> Aim</span>
+          </div>
+          <button id="btn-deploy" class="primary-btn" type="button">
+            <span class="btn-main" id="btn-deploy-label">DEPLOY TO SECTOR</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- IN-GAME TACTICAL HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Directional Damage Flash & Vignette -->
+      <div id="damage-vignette" class="damage-vignette"></div>
+      <div id="heal-vignette" class="heal-vignette"></div>
+
+      <!-- Sniper Scope Overlay -->
+      <div id="scope-overlay" class="scope-overlay hidden">
+        <div class="scope-ring">
+          <div class="scope-line-h"></div>
+          <div class="scope-line-v"></div>
+          <div class="scope-dot"></div>
+          <div class="scope-ticks"></div>
+        </div>
+      </div>
+
+      <!-- Top Bar: Compass / Objective + Boss Health -->
+      <div class="hud-top">
+        <div class="hud-mission-pill">
+          <div class="hud-mission-num" id="hud-mission-num">MISSION 01</div>
+          <div class="hud-objective-text" id="hud-objective-text">Locate the dying General</div>
+          <div class="hud-sub-progress" id="hud-sub-progress"></div>
+        </div>
+
+        <!-- Boss Health Bar (Zareo) -->
+        <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
+          <div class="boss-name-row">
+            <span id="boss-name">ZAREO // BACKWALLS SUPREME COMMANDER</span>
+            <span id="boss-phase-tag">PHASE I</span>
+          </div>
+          <div class="boss-bar-track">
+            <div id="boss-bar-fill" class="boss-bar-fill"></div>
+          </div>
+        </div>
+
+        <div class="hud-campaign-counters">
+          <div class="counter-chip" title="Rescued Soldier Allies">
+            <span class="chip-label">SQUAD</span>
+            <span class="chip-val" id="hud-squad-count">0/6</span>
+          </div>
+          <div class="counter-chip" title="Liberated Buildings">
+            <span class="chip-label">BUILDINGS</span>
+            <span class="chip-val" id="hud-building-count">0/8</span>
+          </div>
+          <button id="btn-hud-pause" class="hud-pause-btn" type="button" aria-label="Pause Game">II</button>
+        </div>
+      </div>
+
+      <!-- Squad Status Left -->
+      <div id="hud-squad-list" class="hud-squad-list"></div>
+
+      <!-- Kill Feed Top-Right -->
+      <div id="hud-killfeed" class="hud-killfeed"></div>
+
+      <!-- Objective Waypoint Indicator (Projected 3D marker) -->
+      <div id="waypoint-marker" class="waypoint-marker hidden">
+        <div class="waypoint-diamond"></div>
+        <div class="waypoint-label" id="waypoint-label">OBJECTIVE</div>
+        <div class="waypoint-dist" id="waypoint-dist">24m</div>
+      </div>
+
+      <!-- Center Reticle & Hit Marker -->
+      <div id="crosshair-wrap" class="crosshair-wrap">
+        <div class="crosshair-dot"></div>
+        <div class="ch-tick ch-top"></div>
+        <div class="ch-tick ch-bottom"></div>
+        <div class="ch-tick ch-left"></div>
+        <div class="ch-tick ch-right"></div>
+        <div id="hit-marker" class="hit-marker">
+          <span class="hm hm-1"></span>
+          <span class="hm hm-2"></span>
+          <span class="hm hm-3"></span>
+          <span class="hm hm-4"></span>
+        </div>
+        <div id="reload-ring-wrap" class="reload-ring-wrap hidden">
+          <svg viewBox="0 0 44 44">
+            <circle cx="22" cy="22" r="18" class="reload-bg" />
+            <circle id="reload-arc" cx="22" cy="22" r="18" class="reload-fg" />
+          </svg>
+          <span>RELOADING</span>
+        </div>
+      </div>
+
+      <!-- Interaction Prompt -->
+      <div id="interact-prompt" class="interact-prompt hidden">
+        <div class="interact-key">F</div>
+        <div class="interact-text" id="interact-text">UNLOCK CONTAINER</div>
+        <div id="interact-progress-wrap" class="interact-progress-wrap hidden">
+          <div id="interact-progress-bar" class="interact-progress-bar"></div>
+        </div>
+      </div>
+
+      <!-- Story / Radio Dialogue Banner -->
+      <div id="dialogue-box" class="dialogue-box hidden">
+        <div class="dialogue-speaker-row">
+          <span class="dialogue-dot"></span>
+          <span id="dialogue-speaker">GENERAL VANE</span>
+          <span class="dialogue-hint" id="dialogue-hint"></span>
+        </div>
+        <div id="dialogue-text" class="dialogue-text"></div>
+      </div>
+
+      <!-- Toast / Unlock Banner -->
+      <div id="unlock-banner" class="unlock-banner hidden">
+        <div class="unlock-kicker" id="unlock-kicker">NEW WEAPON ACQUIRED</div>
+        <div class="unlock-title" id="unlock-title">VALKYRIE AR-15</div>
+      </div>
+
+      <!-- Bottom HUD: Health/Armor Left, Weapon/Ammo Right -->
+      <div class="hud-bottom">
+        <div class="hud-vitals">
+          <div class="vital-row">
+            <span class="vital-label">ARMOR</span>
+            <div class="vital-track"><div id="armor-fill" class="vital-fill armor"></div></div>
+            <span class="vital-num" id="armor-num">50</span>
+          </div>
+          <div class="vital-row">
+            <span class="vital-label">HEALTH</span>
+            <div class="vital-track"><div id="health-fill" class="vital-fill health"></div></div>
+            <span class="vital-num" id="health-num">100</span>
+          </div>
+          <div class="stance-row">
+            <span id="hud-stance">STAND</span>
+            <span id="hud-grenades">GRENADES [G]: 2</span>
+          </div>
+        </div>
+
+        <div class="hud-weapon-panel">
+          <div id="weapon-strip" class="weapon-strip"></div>
+          <div class="ammo-readout">
+            <span class="weapon-name" id="hud-weapon-name">V-9 SERVICE PISTOL</span>
+            <div class="ammo-nums">
+              <span id="hud-ammo-mag" class="ammo-mag">12</span>
+              <span class="ammo-sep">/</span>
+              <span id="hud-ammo-reserve" class="ammo-reserve">∞</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Click to resume pointer lock notice -->
+      <div id="lock-hint" class="lock-hint hidden">
+        CLICK ANYWHERE TO LOCK AIM // PRESS <kbd>ESC</kbd> OR <kbd>P</kbd> FOR PAUSE MENU
+      </div>
+
+      <!-- Mobile Touch Controls Overlay -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div id="touch-look-zone" class="touch-look-zone"></div>
+
+        <div id="touch-move-zone" class="touch-move-zone">
+          <div id="touch-stick-base" class="touch-stick-base">
+            <div id="touch-stick-knob" class="touch-stick-knob"></div>
+            <span id="touch-sprint-tag" class="touch-sprint-tag hidden">SPRINT</span>
+          </div>
+        </div>
+
+        <div class="touch-top-utility">
+          <button id="btn-touch-lean-l" class="touch-btn small" type="button">◀ LEAN</button>
+          <button id="btn-touch-lean-r" class="touch-btn small" type="button">LEAN ▶</button>
+          <button id="btn-touch-weapon" class="touch-btn small" type="button">GUN ↻</button>
+        </div>
+
+        <div class="touch-actions">
+          <button id="btn-touch-interact" class="touch-btn interact hidden" type="button">INTERACT</button>
+          <button id="btn-touch-ads" class="touch-btn ads" type="button">AIM</button>
+          <button id="btn-touch-jump" class="touch-btn jump" type="button">JUMP</button>
+          <button id="btn-touch-crouch" class="touch-btn crouch" type="button">CROUCH</button>
+          <button id="btn-touch-reload" class="touch-btn reload" type="button">RELOAD</button>
+          <button id="btn-touch-grenade" class="touch-btn grenade" type="button">FRAG</button>
+          <button id="btn-touch-fire" class="touch-btn fire" type="button">FIRE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE & SETTINGS / MISSION SELECT OVERLAY -->
+    <section id="pause-screen" class="overlay-screen hidden">
+      <div class="pause-card">
+        <div class="eyebrow">TACTICAL PAUSE</div>
+        <h2>OPERATION PAUSED</h2>
+
+        <div class="pause-grid">
+          <div class="pause-col">
+            <div class="setting-row">
+              <label for="opt-sensitivity">Aim Sensitivity <span id="val-sensitivity">1.0</span></label>
+              <input id="opt-sensitivity" type="range" min="0.3" max="2.5" step="0.05" value="1.0" />
+            </div>
+            <div class="setting-row">
+              <label for="opt-fov">Field of View <span id="val-fov">76°</span></label>
+              <input id="opt-fov" type="range" min="65" max="100" step="1" value="76" />
+            </div>
+            <div class="setting-row">
+              <label for="opt-volume">Master Audio <span id="val-volume">80%</span></label>
+              <input id="opt-volume" type="range" min="0" max="1" step="0.05" value="0.8" />
+            </div>
+            <div class="setting-row row-inline">
+              <label for="opt-touch-mode">Touch Controls</label>
+              <select id="opt-touch-mode" class="setting-select">
+                <option value="auto">Auto (Mobile)</option>
+                <option value="on">Always On</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+            <div class="setting-row row-inline">
+              <label for="opt-autofire">Mobile Auto-Fire (On Target)</label>
+              <input id="opt-autofire" type="checkbox" />
+            </div>
+
+            <div class="pause-actions">
+              <button id="btn-resume" class="primary-btn" type="button"><span class="btn-main">RESUME MISSION</span></button>
+              <button id="btn-restart-mission" class="secondary-btn" type="button">RESTART CURRENT MISSION</button>
+              <button id="btn-return-title" class="ghost-btn" type="button">RETURN TO TITLE</button>
+            </div>
+          </div>
+
+          <div class="pause-col">
+            <div class="eyebrow">CAMPAIGN SECTORS (16 MISSIONS)</div>
+            <div id="mission-select-list" class="mission-select-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KIA / GAME OVER OVERLAY -->
+    <section id="gameover-screen" class="overlay-screen hidden">
+      <div class="briefing-card danger">
+        <div class="eyebrow danger-text">SIGNAL LOST // OPERATOR DOWN</div>
+        <h2>VVILAN HAS FALLEN</h2>
+        <p class="gameover-sub">The Backwalls overwhelmed your position. Regroup and redeploy to the sector.</p>
+        <div class="briefing-footer" style="justify-content:center; gap:16px;">
+          <button id="btn-retry" class="primary-btn" type="button"><span class="btn-main">REDEPLOY SECTOR</span></button>
+          <button id="btn-gameover-title" class="secondary-btn" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAMPAIGN VICTORY EPILOGUE -->
+    <section id="victory-screen" class="overlay-screen hidden">
+      <div class="vignette"></div>
+      <div class="briefing-card victory">
+        <div class="eyebrow victory-text">OPERATION COMPLETE // ZAREO ELIMINATED</div>
+        <h2>VVILAN LIBERATED</h2>
+        <div class="victory-body">
+          <p>Zareo lies defeated inside the shattered Citadel. As the stronghold doors unseal, the President of Vvilan steps free into the dawn alongside your battle-hardened squad.</p>
+          <p>The Backwalls syndicate collapses without its mastermind. From a single lone soldier following a dying General's last orders, Vvilan rises again.</p>
+        </div>
+        <div class="debrief-stats">
+          <div class="stat-pill"><span>TOTAL KILLS</span><strong id="vic-kills">0</strong></div>
+          <div class="stat-pill"><span>HEADSHOTS</span><strong id="vic-headshots">0</strong></div>
+          <div class="stat-pill"><span>ALLIES SAVED</span><strong id="vic-allies">6 / 6</strong></div>
+          <div class="stat-pill"><span>BUILDINGS FREED</span><strong id="vic-buildings">8 / 8</strong></div>
+        </div>
+        <div class="briefing-footer" style="justify-content:center; gap:16px;">
+          <button id="btn-play-again" class="primary-btn" type="button"><span class="btn-main">NEW CAMPAIGN</span></button>
+          <button id="btn-victory-menu" class="secondary-btn" type="button">SECTOR SELECT</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
