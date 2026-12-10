@@ -62,14 +62,8 @@ export const MISSIONS = [
       [
         { type: 'grunt', x: -8, z: -8 },
         { type: 'grunt', x: 8, z: -8 },
-        { type: 'grunt', x: 0, z: -12 },
-        { type: 'shotgunner', x: -4, z: -19 }
-      ],
-      [
-        { type: 'grunt', x: -14, z: -20 },
-        { type: 'grunt', x: 14, z: -20 },
-        { type: 'grunt', x: 4, z: -26 },
-        { type: 'officer', x: 0, z: -29 }
+        { type: 'grunt', x: -4, z: -18 },
+        { type: 'grunt', x: 4, z: -18 }
       ]
     ]
   },
