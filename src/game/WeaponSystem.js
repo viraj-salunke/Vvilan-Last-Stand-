@@ -424,6 +424,7 @@ export class WeaponSystem {
       } else {
         const triggerHeld =
           autoFireOnTarget ||
+          input.virtualFireDown ||
           (def.fireMode === 'auto' ? input.isMouseDown(0) : input.wasMousePressed(0));
         if (triggerHeld && this.fireTimer <= 0) {
           if (ammo.mag > 0) {
