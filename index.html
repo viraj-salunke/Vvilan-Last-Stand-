@@ -13,12 +13,15 @@
   <div id="game-root">
     <canvas id="game-canvas"></canvas>
 
-    <!-- PRE-GAME CINEMATIC STORY INTRO -->
+    <!-- PRE-GAME 5-PANEL MANGA / GTA COMIC INTRO -->
     <section id="intro-screen" class="overlay-screen active">
-      <video id="intro-video" class="intro-video" muted playsinline webkit-playsinline autoplay preload="auto">
-        <source src="/assets/intro-bg.mp4" type="video/mp4" />
-      </video>
-      <div id="intro-fallback-veil" class="intro-fallback-veil hidden"></div>
+      <div id="comic-stage" class="comic-stage">
+        <div id="comic-panel-frame" class="comic-panel-frame">
+          <img id="comic-panel-img-a" class="comic-panel-img active" alt="Vvilan Story Panel" />
+          <img id="comic-panel-img-b" class="comic-panel-img" alt="Vvilan Story Panel" />
+          <div class="comic-halftone"></div>
+        </div>
+      </div>
       <div class="vignette"></div>
       <div class="scanlines"></div>
 
@@ -26,7 +29,7 @@
         <div class="signal-badge">
           <span class="pulse-dot"></span>
           <span>VVILAN EMERGENCY BROADCAST // ENCRYPTED CHANNEL 09</span>
-          <span id="intro-chapter-tag" class="intro-chapter-tag">01 // STANDBY</span>
+          <span id="intro-chapter-tag" class="intro-chapter-tag">PANEL 01 // PROSPERITY</span>
         </div>
         <div class="intro-controls-right">
           <button id="btn-intro-audio" class="ghost-btn audio-cta" type="button">AUDIO: ENABLE VOICE &amp; SCORE</button>
@@ -34,14 +37,10 @@
         </div>
       </div>
 
-      <div class="intro-stage cinematic">
+      <div class="intro-stage comic-layout">
         <div id="intro-logo-wrap" class="intro-logo-wrap">
           <div class="eyebrow">OPERATION LAST STAND</div>
           <h1 class="game-title">VVILAN<span>: LAST STAND</span></h1>
-        </div>
-
-        <div id="intro-subtitle-stage" class="intro-subtitle-stage">
-          <p id="intro-subtitle-line" class="intro-subtitle-line"></p>
         </div>
 
         <div id="intro-cta" class="intro-cta hidden">
@@ -52,6 +51,14 @@
           <button id="btn-continue-campaign" class="secondary-btn hidden" type="button">
             CONTINUE CAMPAIGN (<span id="continue-mission-label">MISSION 1</span>)
           </button>
+        </div>
+
+        <div id="comic-caption-dock" class="comic-caption-dock">
+          <p id="intro-subtitle-line" class="intro-subtitle-line"></p>
+          <div class="comic-nav-row">
+            <div id="comic-pips" class="comic-pips"></div>
+            <button id="btn-intro-next" class="ghost-btn comic-next-btn" type="button">NEXT PANEL &rarr;</button>
+          </div>
         </div>
       </div>
 

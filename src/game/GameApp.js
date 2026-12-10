@@ -15,7 +15,7 @@ import { InteractableManager } from './InteractableManager.js';
 import { HUD } from './HUD.js';
 import { LevelBuilder } from '../levels/LevelBuilder.js';
 import { MISSIONS } from '../levels/Missions.js';
-import { INTRO_CUES, INTRO_DURATION } from './introCues.js';
+import { INTRO_PANELS } from './introCues.js';
 
 export class GameApp {
   constructor(canvas) {
@@ -94,15 +94,19 @@ export class GameApp {
     this.missionCompleteDelay = 0;
     this.officerDropSpawned = false;
 
-    // Intro runtime
-    this.introFallbackMode = false;
-    this.introClock = 0;
+    // Intro runtime (5-panel comic sequence)
+    this.introPanelIdx = 0;
+    this.introPanelElapsed = 0;
+    this.introUseImgA = true;
     this.introEnded = false;
-    this.activeCueId = null;
     this.introAudioEnabled = false;
-    this._introWatchdog = null;
-    this._voSyncCooldown = 0;
     this._lastProgressPct = -1;
+
+    // Preload panel images silently
+    for (const p of INTRO_PANELS) {
+      const pre = new Image();
+      pre.src = p.image;
+    }
 
     this._wireCallbacks();
     this._wireUI();
@@ -208,14 +212,35 @@ export class GameApp {
       victory: document.getElementById('victory-screen')
     };
 
-    // Intro controls
-    this.introVideoEl = document.getElementById('intro-video');
+    // Intro controls (5-panel comic sequence)
     this.introScreenEl = document.getElementById('intro-screen');
-    this.introFallbackVeilEl = document.getElementById('intro-fallback-veil');
+    this.comicFrameEl = document.getElementById('comic-panel-frame');
+    this.comicImgA = document.getElementById('comic-panel-img-a');
+    this.comicImgB = document.getElementById('comic-panel-img-b');
     this.introSubtitleEl = document.getElementById('intro-subtitle-line');
     this.introChapterEl = document.getElementById('intro-chapter-tag');
     this.introProgressEl = document.getElementById('intro-progress-fill');
     this.introAudioBtn = document.getElementById('btn-intro-audio');
+    this.comicPipsEl = document.getElementById('comic-pips');
+
+    // Graceful gradient fallback if an image fails to load
+    [this.comicImgA, this.comicImgB].forEach((imgEl) => {
+      imgEl.addEventListener('error', () => {
+        imgEl.style.opacity = '0';
+      });
+    });
+
+    // Build 5 clickable panel pips
+    this.comicPipsEl.innerHTML = INTRO_PANELS.map(
+      (p, idx) => `<button type="button" class="comic-pip" data-panel="${idx}" aria-label="Panel ${idx + 1}"></button>`
+    ).join('');
+    this.comicPipsEl.addEventListener('click', (e) => {
+      const pip = e.target.closest('.comic-pip');
+      if (!pip) return;
+      e.stopPropagation();
+      if (!this.introAudioEnabled) activateIntroAudio();
+      this._showIntroPanel(parseInt(pip.dataset.panel, 10), true);
+    });
 
     const activateIntroAudio = () => {
       this.audio.unlock();
@@ -224,7 +249,8 @@ export class GameApp {
       if (this.state === 'INTRO') {
         this.audio.startIntroDrone();
         if (!this.introEnded) {
-          this.audio.playIntroVoiceover(this._getIntroTime());
+          const curPanel = INTRO_PANELS[this.introPanelIdx];
+          this.audio.playIntroVoiceover(curPanel ? curPanel.voStart : 0);
         }
       }
       this.introAudioBtn.textContent = 'AUDIO: ON';
@@ -241,33 +267,45 @@ export class GameApp {
       this.introAudioBtn.textContent = muted ? 'AUDIO: MUTED' : 'AUDIO: ON';
     });
 
-    // Clicking anywhere on the intro enables voiceover + tension score seamlessly
-    this.introScreenEl.addEventListener('click', (e) => {
-      if (this.state !== 'INTRO' || this.introAudioEnabled) return;
-      if (e.target.closest('button')) return;
-      activateIntroAudio();
-    });
-
-    // Video error / ended listeners + graceful 3D fallback
-    const onVideoError = () => {
-      if (this.state === 'INTRO') this._activateIntroFallback();
-    };
-    this.introVideoEl.addEventListener('error', onVideoError);
-    const sourceEl = this.introVideoEl.querySelector('source');
-    if (sourceEl) sourceEl.addEventListener('error', onVideoError);
-
-    this.introVideoEl.addEventListener('ended', () => {
-      if (this.state === 'INTRO') this._finishIntroSequence();
-    });
-
-    document.getElementById('btn-intro-skip').addEventListener('click', () => {
+    // Clicking panel or Next advances cleanly (and enables audio on first click)
+    const advanceManual = () => {
       if (!this.introAudioEnabled) activateIntroAudio();
       if (this.introEnded) {
         this._leaveIntro();
         this.startNewCampaign();
         return;
       }
-      this._skipIntroSequence();
+      if (this.introPanelIdx + 1 < INTRO_PANELS.length) {
+        this._showIntroPanel(this.introPanelIdx + 1, true);
+      } else {
+        this._finishIntroSequence();
+      }
+    };
+
+    document.getElementById('btn-intro-next').addEventListener('click', (e) => {
+      e.stopPropagation();
+      advanceManual();
+    });
+
+    this.comicFrameEl.addEventListener('click', () => {
+      if (this.state === 'INTRO') advanceManual();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (this.state !== 'INTRO') return;
+      if (e.code === 'ArrowRight' || e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        advanceManual();
+      }
+    });
+
+    // SKIP INTRO immediately jumps to Mission 1 regardless of active panel
+    document.getElementById('btn-intro-skip').addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.audio.unlock();
+      this.audio.playUiBlip(880);
+      this._leaveIntro();
+      this.startNewCampaign();
     });
 
     document.getElementById('btn-begin-mission').addEventListener('click', () => {
@@ -446,20 +484,6 @@ export class GameApp {
     this.hud.setVisible(name === null);
   }
 
-  _getIntroTime() {
-    if (this.introFallbackMode) return this.introClock;
-    return this.introVideoEl ? this.introVideoEl.currentTime || 0 : 0;
-  }
-
-  _activateIntroFallback() {
-    if (this.introFallbackMode) return;
-    this.introFallbackMode = true;
-    this.introClock = this.introVideoEl?.currentTime || 0;
-    this.introVideoEl.classList.add('hidden');
-    this.introFallbackVeilEl.classList.remove('hidden');
-    this.canvas.style.visibility = 'visible';
-  }
-
   _startIntroSequence() {
     this.state = 'INTRO';
     this._showScreen('intro');
@@ -475,151 +499,123 @@ export class GameApp {
       contBtn.classList.add('hidden');
     }
 
-    this.introFallbackMode = false;
-    this.introClock = 0;
+    this.introPanelIdx = 0;
+    this.introPanelElapsed = 0;
     this.introEnded = false;
-    this.activeCueId = null;
-    this._voSyncCooldown = 1.0;
     this._lastProgressPct = -1;
 
     this.introScreenEl.classList.remove('cta-ready');
-    this.introVideoEl.classList.remove('hidden');
-    this.introFallbackVeilEl.classList.add('hidden');
     document.getElementById('intro-cta').classList.add('hidden');
-    this.introSubtitleEl.textContent = '';
-    this.introSubtitleEl.className = 'intro-subtitle-line';
-    this.introChapterEl.textContent = '01 // STANDBY';
+    document.getElementById('comic-caption-dock').classList.remove('hidden');
     this.introProgressEl.style.transform = 'scaleX(0)';
 
-    if (this._introWatchdog) clearTimeout(this._introWatchdog);
-
-    try {
-      this.introVideoEl.currentTime = 0;
-      this.introVideoEl.muted = true;
-      const playPromise = this.introVideoEl.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          this._activateIntroFallback();
-        });
-      }
-    } catch {
-      this._activateIntroFallback();
-    }
-
-    // Fallback gracefully if video fails to buffer/start within 2.5s
-    this._introWatchdog = setTimeout(() => {
-      if (
-        this.state === 'INTRO' &&
-        !this.introFallbackMode &&
-        !this.introEnded &&
-        (this.introVideoEl.error || this.introVideoEl.readyState === 0)
-      ) {
-        this._activateIntroFallback();
-      }
-    }, 2500);
+    this._showIntroPanel(0, false);
 
     if (this.introAudioEnabled) {
       this.audio.startIntroDrone();
-      this.audio.playIntroVoiceover(0);
+      this.audio.playIntroVoiceover(INTRO_PANELS[0].voStart);
+    }
+  }
+
+  _showIntroPanel(idx, seekVoice = false) {
+    const safeIdx = Math.max(0, Math.min(INTRO_PANELS.length - 1, idx));
+    const panel = INTRO_PANELS[safeIdx];
+    this.introPanelIdx = safeIdx;
+    this.introPanelElapsed = 0;
+    this.introEnded = false;
+
+    this.introScreenEl.classList.remove('cta-ready');
+    document.getElementById('intro-cta').classList.add('hidden');
+    document.getElementById('comic-caption-dock').classList.remove('hidden');
+
+    // Double-buffered crossfade + Ken Burns motion
+    const incoming = this.introUseImgA ? this.comicImgA : this.comicImgB;
+    const outgoing = this.introUseImgA ? this.comicImgB : this.comicImgA;
+    this.introUseImgA = !this.introUseImgA;
+
+    this.comicFrameEl.style.background = panel.fallbackGradient;
+    incoming.className = `comic-panel-img motion-${panel.motion}`;
+    incoming.src = panel.image;
+    incoming.style.opacity = '';
+    void incoming.offsetWidth;
+    incoming.classList.add('active');
+    outgoing.classList.remove('active');
+
+    // Update caption & pips
+    this.introChapterEl.textContent = panel.actTag;
+    this.introSubtitleEl.className = `intro-subtitle-line ${panel.style === 'normal' ? '' : panel.style}`;
+    this.introSubtitleEl.textContent = panel.text;
+    requestAnimationFrame(() => {
+      this.introSubtitleEl.classList.add('visible');
+    });
+
+    const pips = this.comicPipsEl.querySelectorAll('.comic-pip');
+    pips.forEach((pip, i) => {
+      pip.classList.toggle('active', i === safeIdx);
+      pip.classList.toggle('done', i < safeIdx);
+    });
+
+    this.audio.playRadioChirp();
+    if (seekVoice && this.introAudioEnabled) {
+      if (this.audio.voiceUnavailable) {
+        this.audio.speakFallbackLine(panel.text);
+      } else {
+        this.audio.playIntroVoiceover(panel.voStart);
+      }
+    } else if (this.introAudioEnabled && this.audio.voiceUnavailable) {
+      this.audio.speakFallbackLine(panel.text);
     }
   }
 
   _updateIntroSync(dt) {
-    if (this.introFallbackMode) {
-      this.introClock += dt;
-      this.introScene.update(dt, this.renderer);
-    }
+    if (this.introEnded) return;
 
-    if (this.introEnded) {
-      if (this.introFallbackMode) return;
-      return;
-    }
+    const panel = INTRO_PANELS[this.introPanelIdx];
+    if (!panel) return;
 
-    const t = this._getIntroTime();
-    const ratio = Math.min(1, t / INTRO_DURATION);
-    const pctRounded = Math.round(ratio * 500);
+    this.introPanelElapsed += dt;
+
+    // Progress bar spans across all 5 panels smoothly
+    const panelProgress = Math.min(1, this.introPanelElapsed / panel.duration);
+    const totalRatio = (this.introPanelIdx + panelProgress) / INTRO_PANELS.length;
+    const pctRounded = Math.round(totalRatio * 500);
     if (pctRounded !== this._lastProgressPct) {
       this._lastProgressPct = pctRounded;
-      this.introProgressEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      this.introProgressEl.style.transform = `scaleX(${Math.min(1, totalRatio).toFixed(4)})`;
     }
 
-    // Find current active cue
-    const cue = INTRO_CUES.find((c) => t >= c.start && t <= c.end);
-    if (cue) {
-      if (this.activeCueId !== cue.id) {
-        this.activeCueId = cue.id;
-        this.introChapterEl.textContent = cue.actTag;
-        this.introSubtitleEl.className = `intro-subtitle-line ${cue.style === 'normal' ? '' : cue.style}`;
-        this.introSubtitleEl.textContent = cue.text;
-        requestAnimationFrame(() => {
-          this.introSubtitleEl.classList.add('visible');
-        });
-        this.audio.playRadioChirp();
-        if (this.introAudioEnabled && this.audio.voiceUnavailable) {
-          this.audio.speakFallbackLine(cue.text);
-        }
-      }
-    } else if (this.activeCueId !== null) {
-      this.activeCueId = null;
+    // Fade caption subtly right before auto-advancing
+    if (this.introPanelElapsed >= panel.duration - 0.35 && this.introPanelIdx + 1 < INTRO_PANELS.length) {
       this.introSubtitleEl.classList.remove('visible');
       this.introSubtitleEl.classList.add('fading-out');
     }
 
-    // Keep voiceover synchronized periodically without causing audio seek stutter
-    this._voSyncCooldown -= dt;
-    if (
-      this._voSyncCooldown <= 0 &&
-      this.introAudioEnabled &&
-      this.audio.voiceAudio &&
-      !this.audio.voiceUnavailable &&
-      !this.audio.voiceAudio.paused
-    ) {
-      this._voSyncCooldown = 1.2;
-      const drift = Math.abs((this.audio.voiceAudio.currentTime || 0) - t);
-      if (drift > 0.9) {
-        this.audio.voiceAudio.currentTime = t;
+    if (this.introPanelElapsed >= panel.duration) {
+      if (this.introPanelIdx + 1 < INTRO_PANELS.length) {
+        this._showIntroPanel(this.introPanelIdx + 1, false);
+      } else {
+        this._finishIntroSequence();
       }
-    }
-
-    if (this.introFallbackMode && t >= INTRO_DURATION) {
-      this._finishIntroSequence();
     }
   }
 
   _finishIntroSequence() {
     if (this.introEnded) return;
     this.introEnded = true;
-    this.activeCueId = null;
     this.introProgressEl.style.transform = 'scaleX(1)';
     this.introSubtitleEl.classList.remove('visible');
     this.introSubtitleEl.classList.add('fading-out');
+    document.getElementById('comic-caption-dock').classList.add('hidden');
     this.introScreenEl.classList.add('cta-ready');
     this.introChapterEl.textContent = 'READY // DEPLOY';
     document.getElementById('intro-cta').classList.remove('hidden');
     this.audio.playUiBlip(620);
   }
 
-  _skipIntroSequence() {
-    this.audio.stopIntroVoiceover();
-    if (!this.introFallbackMode && this.introVideoEl) {
-      try {
-        if (this.introVideoEl.readyState >= 1) {
-          this.introVideoEl.currentTime = Math.max(0, (this.introVideoEl.duration || INTRO_DURATION) - 1.5);
-        }
-        this.introVideoEl.pause();
-      } catch {}
-    }
-    this._finishIntroSequence();
-  }
-
   _leaveIntro() {
-    if (this._introWatchdog) clearTimeout(this._introWatchdog);
     this.canvas.style.visibility = 'visible';
     this.audio.stopIntroVoiceover();
     this.audio.stopIntroDrone();
-    if (this.introVideoEl) {
-      try { this.introVideoEl.pause(); } catch {}
-    }
   }
 
   returnToTitle() {

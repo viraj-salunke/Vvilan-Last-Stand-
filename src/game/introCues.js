@@ -1,53 +1,58 @@
-// Timestamped story cues synced to public/assets/intro-voiceover.mp3 and public/assets/intro-bg.mp4
-export const INTRO_DURATION = 33.87;
-
-export const INTRO_CUES = [
+// 5-Panel Manga / GTA Loading Screen Comic Sequence for Vvilan: Last Stand
+export const INTRO_PANELS = [
   {
-    id: 'line1',
+    id: 1,
+    image: '/assets/panels/panel-1.jpg',
+    actTag: 'PANEL 01 // PROSPERITY',
     text: 'Vvilan was once a nation of peace and prosperity, rich in resources the world wanted.',
     style: 'normal',
-    start: 0.85,
-    end: 5.95,
-    actTag: '01 // PROSPERITY'
+    duration: 6.1,
+    voStart: 0.85,
+    motion: 'zoom-in',
+    fallbackGradient: 'linear-gradient(135deg, #0b1b2b 0%, #1d4e6b 55%, #d97706 100%)'
   },
   {
-    id: 'line2a',
-    text: 'The Backwalls — a mercenary faction — saw opportunity, not war. They infiltrated quietly:',
+    id: 2,
+    image: '/assets/panels/panel-2.jpg',
+    actTag: 'PANEL 02 // CORRUPTION',
+    text: 'The Backwalls — a mercenary faction — saw opportunity, not war. They infiltrated quietly: bribing police, corrupting politicians, buying loyalty piece by piece,',
     style: 'normal',
-    start: 6.12,
-    end: 13.10,
-    actTag: '02 // INFILTRATION'
+    duration: 9.8,
+    voStart: 6.12,
+    motion: 'pan-right',
+    fallbackGradient: 'linear-gradient(135deg, #090e17 0%, #133b42 55%, #7f1d1d 100%)'
   },
   {
-    id: 'line2b',
-    text: "bribing police, corrupting politicians, buying loyalty piece by piece, until the nation's own institutions turned against its people.",
+    id: 3,
+    image: '/assets/panels/panel-3.jpg',
+    actTag: 'PANEL 03 // BETRAYAL',
+    text: "until the nation's own institutions turned against its people.",
     style: 'normal',
-    start: 13.25,
-    end: 20.80,
-    actTag: '02 // BETRAYAL'
+    duration: 5.0,
+    voStart: 16.5,
+    motion: 'pan-left',
+    fallbackGradient: 'linear-gradient(135deg, #111827 0%, #311022 50%, #b91c1c 100%)'
   },
   {
-    id: 'line3',
+    id: 4,
+    image: '/assets/panels/panel-4.jpg',
+    actTag: 'PANEL 04 // INVASION',
     text: 'By the time anyone noticed, it was too late. The hollowed-out nation fell in a single, brutal night.',
     style: 'normal',
-    start: 20.96,
-    end: 27.80,
-    actTag: '03 // COLLAPSE'
+    duration: 7.0,
+    voStart: 20.96,
+    motion: 'zoom-out',
+    fallbackGradient: 'linear-gradient(135deg, #090608 0%, #450a0a 50%, #ea580c 100%)'
   },
   {
-    id: 'line4',
-    text: 'You are the last soldier standing.',
-    style: 'emphasis',
-    start: 28.04,
-    end: 30.52,
-    actTag: '04 // SURVIVOR'
-  },
-  {
-    id: 'line5',
-    text: "This is Vvilan's last stand.",
+    id: 5,
+    image: '/assets/panels/panel-5.jpg',
+    actTag: 'PANEL 05 // LAST STAND',
+    text: "You are the last soldier standing. This is Vvilan's last stand.",
     style: 'final-line',
-    start: 30.72,
-    end: 33.85,
-    actTag: '05 // LAST STAND'
+    duration: 6.2,
+    voStart: 28.04,
+    motion: 'zoom-in',
+    fallbackGradient: 'linear-gradient(135deg, #070a10 0%, #1e293b 52%, #f59e0b 100%)'
   }
 ];

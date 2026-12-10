@@ -96,34 +96,160 @@ html, body {
   text-transform: uppercase;
 }
 
-/* PRE-GAME INTRO */
+/* PRE-GAME 5-PANEL MANGA / GTA COMIC INTRO */
 #intro-screen {
   justify-content: space-between;
-  background: rgba(4, 6, 12, 0.38);
-  padding: 24px 28px 18px;
+  background: #05070c;
+  padding: 20px 26px 14px;
 }
 
-.intro-video {
+.comic-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 62px 24px 136px;
+  overflow: hidden;
+  background: radial-gradient(circle at center, #0e1525 0%, #04060b 100%);
+}
+
+.comic-panel-frame {
+  position: relative;
+  width: min(1160px, 94vw);
+  height: 100%;
+  max-height: 680px;
+  overflow: hidden;
+  border: 2px solid rgba(245, 158, 11, 0.55);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.9);
+  background: #0b111d;
+  transition: opacity 0.6s ease;
+}
+
+#intro-screen.cta-ready .comic-panel-frame {
+  opacity: 0.48;
+}
+
+.comic-panel-img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  z-index: 0;
-  opacity: 0.9;
-  transition: opacity 0.7s ease;
-  will-change: opacity;
+  opacity: 0;
+  transform: scale(1);
+  transition: opacity 0.65s ease;
+  will-change: opacity, transform;
 }
 
-#intro-screen.cta-ready .intro-video {
-  opacity: 0.45;
+.comic-panel-img.active {
+  opacity: 1;
 }
 
-.intro-fallback-veil {
+.comic-panel-img.motion-zoom-in {
+  animation: gtaZoomIn 11s ease-out forwards;
+}
+
+.comic-panel-img.motion-zoom-out {
+  animation: gtaZoomOut 11s ease-out forwards;
+}
+
+.comic-panel-img.motion-pan-right {
+  animation: gtaPanRight 11s ease-out forwards;
+}
+
+.comic-panel-img.motion-pan-left {
+  animation: gtaPanLeft 11s ease-out forwards;
+}
+
+.comic-halftone {
+  pointer-events: none;
   position: absolute;
   inset: 0;
-  z-index: 0;
-  background: linear-gradient(180deg, rgba(4, 6, 12, 0.52) 0%, rgba(6, 9, 16, 0.3) 50%, rgba(4, 6, 12, 0.78) 100%);
+  background: radial-gradient(circle at center, transparent 58%, rgba(4, 6, 12, 0.65) 100%);
+}
+
+@keyframes gtaZoomIn {
+  from { transform: scale(1.0) translate3d(0, 0, 0); }
+  to { transform: scale(1.08) translate3d(-1%, -0.5%, 0); }
+}
+
+@keyframes gtaZoomOut {
+  from { transform: scale(1.09) translate3d(0, 0, 0); }
+  to { transform: scale(1.01) translate3d(1%, 0.5%, 0); }
+}
+
+@keyframes gtaPanRight {
+  from { transform: scale(1.07) translate3d(-2%, 0, 0); }
+  to { transform: scale(1.07) translate3d(2%, 0, 0); }
+}
+
+@keyframes gtaPanLeft {
+  from { transform: scale(1.07) translate3d(2%, 0, 0); }
+  to { transform: scale(1.07) translate3d(-2%, 0, 0); }
+}
+
+.intro-stage.comic-layout {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 960px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0 8px;
+  pointer-events: none;
+}
+
+.intro-stage.comic-layout button {
+  pointer-events: auto;
+}
+
+.comic-caption-dock {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.comic-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.comic-pips {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.comic-pip {
+  cursor: pointer;
+  width: 28px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.comic-pip.done {
+  background: rgba(245, 158, 11, 0.55);
+}
+
+.comic-pip.active {
+  background: var(--accent-hot);
+  transform: scaleY(1.3);
+}
+
+.comic-next-btn {
+  padding: 5px 12px;
+  font-size: 0.76rem;
 }
 
 .intro-topbar {
@@ -176,36 +302,23 @@ html, body {
   color: #fde68a;
 }
 
-.intro-stage.cinematic {
-  position: relative;
-  z-index: 3;
-  width: 100%;
-  max-width: 920px;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 0 22px;
-}
-
 .intro-logo-wrap {
   text-align: center;
-  margin-top: 6px;
+  margin-top: 2px;
   transition: transform 0.8s ease;
 }
 
 #intro-screen.cta-ready .intro-logo-wrap {
-  transform: translateY(34px);
+  transform: translateY(24px);
 }
 
 .game-title {
   font-family: var(--font-display);
-  font-size: clamp(2.4rem, 5.2vw, 4.4rem);
+  font-size: clamp(2.1rem, 4.4vw, 3.8rem);
   font-weight: 700;
   letter-spacing: 0.14em;
   color: #ffffff;
-  text-shadow: 0 4px 32px rgba(0, 0, 0, 0.85), 0 0 28px rgba(245, 158, 11, 0.25);
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.95), 0 0 24px rgba(245, 158, 11, 0.3);
   line-height: 1.05;
 }
 
@@ -213,31 +326,19 @@ html, body {
   color: var(--accent);
 }
 
-.intro-subtitle-stage {
-  width: 100%;
-  min-height: 120px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: auto;
-  margin-bottom: 14px;
-  padding: 14px 28px;
-}
-
 .intro-subtitle-line {
-  max-width: 780px;
+  max-width: 820px;
   text-align: center;
-  padding: 14px 26px;
-  background: linear-gradient(90deg, transparent, rgba(5, 8, 15, 0.84) 18%, rgba(5, 8, 15, 0.84) 82%, transparent);
-  border-top: 1px solid rgba(245, 158, 11, 0.35);
-  border-bottom: 1px solid rgba(245, 158, 11, 0.35);
-  font-size: clamp(1.02rem, 1.7vw, 1.24rem);
-  line-height: 1.6;
-  color: #f1f5f9;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+  padding: 12px 24px;
+  background: rgba(5, 8, 15, 0.9);
+  border-top: 2px solid rgba(245, 158, 11, 0.6);
+  border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+  font-size: clamp(0.98rem, 1.55vw, 1.18rem);
+  line-height: 1.55;
+  color: #f8fafc;
   opacity: 0;
-  transform: translateY(12px);
-  transition: opacity 0.6s ease, transform 0.6s ease;
+  transform: translateY(10px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
 }
 
 .intro-subtitle-line.visible {
@@ -1559,6 +1660,10 @@ body.touch-active .ammo-mag {
 @media (max-width: 880px), (max-height: 540px) {
   .overlay-screen {
     padding: 12px;
+  }
+
+  .comic-stage {
+    padding: 66px 8px 116px;
   }
 
   .intro-topbar {
