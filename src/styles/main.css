@@ -96,6 +96,26 @@ html, body {
   text-transform: uppercase;
 }
 
+/* MOBILE START GATE */
+#mobile-start-gate {
+  z-index: 40;
+  background: radial-gradient(circle at center, #0e172a 0%, #04060b 100%);
+}
+
+.mobile-gate-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  padding: 24px;
+}
+
+.mobile-gate-sub {
+  font-size: 0.92rem;
+  color: var(--text-dim);
+}
+
 /* PRE-GAME GTA V STYLE FULL-SCREEN SLIDESHOW INTRO */
 #intro-screen {
   justify-content: flex-end;

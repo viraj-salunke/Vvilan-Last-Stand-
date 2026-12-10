@@ -110,7 +110,11 @@ export class GameApp {
 
     this._wireCallbacks();
     this._wireUI();
-    this._startIntroSequence();
+    if (this.touchControls.isTouchDevice) {
+      this._showMobileStartGate();
+    } else {
+      this._startIntroSequence();
+    }
   }
 
   _wireCallbacks() {
@@ -205,12 +209,22 @@ export class GameApp {
 
   _wireUI() {
     this.screens = {
+      gate: document.getElementById('mobile-start-gate'),
       intro: document.getElementById('intro-screen'),
       briefing: document.getElementById('briefing-screen'),
       pause: document.getElementById('pause-screen'),
       gameover: document.getElementById('gameover-screen'),
       victory: document.getElementById('victory-screen')
     };
+
+    document.getElementById('btn-mobile-start').addEventListener('click', async () => {
+      this.audio.unlock();
+      this.introAudioEnabled = true;
+      this.audio.setMuted(false);
+      this.audio.playUiBlip(880);
+      await this._enterFullscreenLandscape();
+      this._startIntroSequence();
+    });
 
     // Intro controls (GTA V style full-screen slideshow + bottom loading bar)
     this.introScreenEl = document.getElementById('intro-screen');
@@ -426,9 +440,30 @@ export class GameApp {
 
   _showScreen(name) {
     Object.entries(this.screens).forEach(([k, el]) => {
-      el.classList.toggle('hidden', k !== name);
+      if (el) el.classList.toggle('hidden', k !== name);
     });
     this.hud.setVisible(name === null);
+  }
+
+  _showMobileStartGate() {
+    this.state = 'GATE';
+    this.canvas.style.visibility = 'hidden';
+    this._showScreen('gate');
+  }
+
+  async _enterFullscreenLandscape() {
+    try {
+      if (!document.fullscreenElement) {
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req) {
+          await Promise.resolve(req.call(el)).catch(() => {});
+        }
+      }
+      if (screen.orientation && typeof screen.orientation.lock === 'function') {
+        await screen.orientation.lock('landscape').catch(() => {});
+      }
+    } catch {}
   }
 
   _startIntroSequence() {
@@ -1157,7 +1192,7 @@ export class GameApp {
       }
 
       this.renderer.render(this.scene, this.camera);
-    } else if (!this.currentMission) {
+    } else if (this.state !== 'GATE' && !this.currentMission) {
       this.introScene.update(dt, this.renderer);
     } else {
       this.renderer.render(this.scene, this.camera);

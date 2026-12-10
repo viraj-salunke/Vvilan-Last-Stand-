@@ -13,6 +13,19 @@
   <div id="game-root">
     <canvas id="game-canvas"></canvas>
 
+    <!-- MOBILE TAP-TO-START GATE (Triggers Fullscreen + Landscape Orientation + Audio) -->
+    <section id="mobile-start-gate" class="overlay-screen hidden">
+      <div class="mobile-gate-card">
+        <div class="eyebrow">OPERATION LAST STAND</div>
+        <h1 class="game-title">VVILAN<span>: LAST STAND</span></h1>
+        <p class="mobile-gate-sub">Tap Start to launch in Fullscreen Landscape mode</p>
+        <button id="btn-mobile-start" class="primary-btn pulse-glow" type="button">
+          <span class="btn-tag">MOBILE LAUNCH</span>
+          <span class="btn-main">START GAME</span>
+        </button>
+      </div>
+    </section>
+
     <!-- PRE-GAME GTA V STYLE FULL-SCREEN SLIDESHOW INTRO -->
     <section id="intro-screen" class="overlay-screen active">
       <div id="comic-stage" class="comic-stage">
