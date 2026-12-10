@@ -66,8 +66,8 @@ export class AudioEngine {
     if (this.master && this.ctx) {
       this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
     }
-    if (this.voiceAudio) {
-      this.voiceAudio.muted = this.muted;
+    if (this.introSong) {
+      this.introSong.muted = this.muted;
     }
   }
 
@@ -81,8 +81,8 @@ export class AudioEngine {
     if (this.master && this.ctx) {
       this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.02);
     }
-    if (this.voiceAudio) {
-      this.voiceAudio.volume = Math.min(1, this.volume * 0.95);
+    if (this.introSong) {
+      this.introSong.volume = Math.min(1, this.volume * 0.85);
     }
   }
 
@@ -185,50 +185,29 @@ export class AudioEngine {
     this.droneNodes = null;
   }
 
-  // Play/sync the spoken voiceover track (/assets/intro-voiceover.mp3)
-  playIntroVoiceover(currentSec = 0) {
-    if (!this.voiceAudio) {
-      this.voiceAudio = new Audio('/assets/intro-voiceover.mp3');
-      this.voiceAudio.preload = 'auto';
-      this.voiceAudio.volume = Math.min(1, this.volume * 0.95);
-      this.voiceAudio.muted = this.muted;
-      this.voiceAudio.addEventListener('error', () => {
-        this.voiceUnavailable = true;
-      });
+  // Play main intro theme song (/assets/masti.mp3)
+  playIntroSong() {
+    if (!this.introSong) {
+      this.introSong = new Audio('/assets/masti.mp3');
+      this.introSong.preload = 'auto';
+      this.introSong.loop = true;
+      this.introSong.volume = Math.min(1, this.volume * 0.85);
+      this.introSong.muted = this.muted;
     }
-    if (this.voiceUnavailable) return Promise.resolve(false);
     try {
-      if (Math.abs((this.voiceAudio.currentTime || 0) - currentSec) > 0.35) {
-        this.voiceAudio.currentTime = Math.max(0, currentSec);
-      }
-      return this.voiceAudio.play().then(() => true).catch(() => false);
+      return this.introSong.play().then(() => true).catch(() => false);
     } catch {
       return Promise.resolve(false);
     }
   }
 
-  stopIntroVoiceover() {
-    if (this.voiceAudio) {
+  stopIntroSong() {
+    if (this.introSong) {
       try {
-        this.voiceAudio.pause();
-        this.voiceAudio.currentTime = 0;
+        this.introSong.pause();
+        this.introSong.currentTime = 0;
       } catch {}
     }
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-      try { window.speechSynthesis.cancel(); } catch {}
-    }
-  }
-
-  speakFallbackLine(text) {
-    if (this.muted || typeof window === 'undefined' || !window.speechSynthesis) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.rate = 0.95;
-      u.pitch = 0.85;
-      u.volume = Math.min(1, this.volume);
-      window.speechSynthesis.speak(u);
-    } catch {}
   }
 
   startAmbientWar() {

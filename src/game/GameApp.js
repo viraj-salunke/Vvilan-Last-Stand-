@@ -226,11 +226,12 @@ export class GameApp {
       this._startIntroSequence();
     });
 
-    // Intro controls (GTA V style full-screen slideshow + bottom loading bar)
+    // Intro controls (GTA V style full-screen slideshow + bottom loading bar + synced caption + masti song)
     this.introScreenEl = document.getElementById('intro-screen');
     this.comicFrameEl = document.getElementById('comic-panel-frame');
     this.comicImgA = document.getElementById('comic-panel-img-a');
     this.comicImgB = document.getElementById('comic-panel-img-b');
+    this.introSubtitleEl = document.getElementById('intro-subtitle-line');
     this.introProgressEl = document.getElementById('intro-progress-fill');
     this.loadingPctEl = document.getElementById('gta-loading-pct');
 
@@ -246,21 +247,17 @@ export class GameApp {
       this.audio.unlock();
       this.introAudioEnabled = true;
       this.audio.setMuted(false);
-      if (this.state === 'INTRO') {
-        this.audio.startIntroDrone();
-        if (!this.introEnded) {
-          const curPanel = INTRO_PANELS[this.introPanelIdx];
-          this.audio.playIntroVoiceover(curPanel ? curPanel.voStart : 0);
-        }
+      if (this.state === 'INTRO' && !this.introEnded) {
+        this.audio.playIntroSong();
       }
     };
 
-    // Clicking slideshow unlocks audio or advances panel cleanly
+    // Clicking slideshow unlocks main song or advances panel cleanly
     this.comicFrameEl.addEventListener('click', () => {
       if (this.state !== 'INTRO') return;
       if (!this.introAudioEnabled) activateIntroAudio();
       if (this.introPanelIdx + 1 < INTRO_PANELS.length) {
-        this._showIntroPanel(this.introPanelIdx + 1, true);
+        this._showIntroPanel(this.introPanelIdx + 1);
       } else {
         this._finishIntroSequence();
       }
@@ -272,7 +269,7 @@ export class GameApp {
         e.preventDefault();
         if (!this.introAudioEnabled) activateIntroAudio();
         if (this.introPanelIdx + 1 < INTRO_PANELS.length) {
-          this._showIntroPanel(this.introPanelIdx + 1, true);
+          this._showIntroPanel(this.introPanelIdx + 1);
         } else {
           this._finishIntroSequence();
         }
@@ -479,15 +476,15 @@ export class GameApp {
     this.introProgressEl.style.transform = 'scaleX(0)';
     this.loadingPctEl.textContent = '0%';
 
-    this._showIntroPanel(0, false);
+    this._showIntroPanel(0);
 
-    if (this.introAudioEnabled) {
-      this.audio.startIntroDrone();
-      this.audio.playIntroVoiceover(INTRO_PANELS[0].voStart);
-    }
+    // Attempt autoplay of masti.mp3 immediately (and guaranteed on Start Gate / first tap)
+    this.audio.playIntroSong().then((started) => {
+      if (started) this.introAudioEnabled = true;
+    });
   }
 
-  _showIntroPanel(idx, seekVoice = false) {
+  _showIntroPanel(idx) {
     const safeIdx = Math.max(0, Math.min(INTRO_PANELS.length - 1, idx));
     const panel = INTRO_PANELS[safeIdx];
     this.introPanelIdx = safeIdx;
@@ -506,9 +503,11 @@ export class GameApp {
     incoming.classList.add('active');
     outgoing.classList.remove('active');
 
-    if (seekVoice && this.introAudioEnabled && !this.audio.voiceUnavailable) {
-      this.audio.playIntroVoiceover(panel.voStart);
-    }
+    this.introSubtitleEl.className = `intro-subtitle-line ${panel.style === 'normal' ? '' : panel.style}`;
+    this.introSubtitleEl.textContent = panel.text;
+    requestAnimationFrame(() => {
+      this.introSubtitleEl.classList.add('visible');
+    });
   }
 
   _updateIntroSync(dt) {
@@ -531,7 +530,7 @@ export class GameApp {
 
     if (this.introPanelElapsed >= panel.duration) {
       if (this.introPanelIdx + 1 < INTRO_PANELS.length) {
-        this._showIntroPanel(this.introPanelIdx + 1, false);
+        this._showIntroPanel(this.introPanelIdx + 1);
       } else {
         this._finishIntroSequence();
       }
@@ -549,7 +548,7 @@ export class GameApp {
 
   _leaveIntro() {
     this.canvas.style.visibility = 'visible';
-    this.audio.stopIntroVoiceover();
+    this.audio.stopIntroSong();
     this.audio.stopIntroDrone();
   }
 
