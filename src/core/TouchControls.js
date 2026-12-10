@@ -16,6 +16,7 @@ export class TouchControls {
     this.stickKnob = document.getElementById('touch-stick-knob');
     this.sprintTag = document.getElementById('touch-sprint-tag');
 
+    this.fireBase = document.getElementById('touch-fire-base');
     this.btnFire = document.getElementById('btn-touch-fire');
     this.btnAds = document.getElementById('btn-touch-ads');
     this.btnJump = document.getElementById('btn-touch-jump');
@@ -34,6 +35,8 @@ export class TouchControls {
     this.lookLastY = 0;
 
     this.fireTouchId = null;
+    this.fireOriginX = 0;
+    this.fireOriginY = 0;
     this.fireLastX = 0;
     this.fireLastY = 0;
 
@@ -70,6 +73,8 @@ export class TouchControls {
     this.sprintTag?.classList.add('hidden');
     if (this.stickKnob) this.stickKnob.style.transform = 'translate3d(0px, 0px, 0)';
     this.btnFire?.classList.remove('active');
+    this.fireBase?.classList.remove('active');
+    if (this.btnFire) this.btnFire.style.transform = '';
   }
 
   _wireEvents() {
@@ -202,7 +207,8 @@ export class TouchControls {
     this.lookZone.addEventListener('touchend', endLook, { passive: false });
     this.lookZone.addEventListener('touchcancel', endLook, { passive: false });
 
-    // Primary Fire Button (also supports Aim-While-Firing drag!)
+    // Primary Fire Joystick (PUBG-style movable fire button + aim-while-firing)
+    const maxFireRadius = 30;
     this.btnFire.addEventListener(
       'touchstart',
       (e) => {
@@ -211,10 +217,14 @@ export class TouchControls {
         if (this.fireTouchId !== null) return;
         const t = e.changedTouches[0];
         this.fireTouchId = t.identifier;
+        this.fireOriginX = t.clientX;
+        this.fireOriginY = t.clientY;
         this.fireLastX = t.clientX;
         this.fireLastY = t.clientY;
         this.input.setVirtualFire(true);
         this.btnFire.classList.add('active');
+        this.fireBase?.classList.add('active');
+        this.btnFire.style.transform = 'scale(0.94)';
       },
       { passive: false }
     );
@@ -231,6 +241,15 @@ export class TouchControls {
             this.fireLastX = t.clientX;
             this.fireLastY = t.clientY;
             this.input.addTouchLook(dx, dy);
+
+            let ox = t.clientX - this.fireOriginX;
+            let oy = t.clientY - this.fireOriginY;
+            const dist = Math.hypot(ox, oy);
+            if (dist > maxFireRadius) {
+              ox = (ox / dist) * maxFireRadius;
+              oy = (oy / dist) * maxFireRadius;
+            }
+            this.btnFire.style.transform = `translate3d(${ox.toFixed(1)}px, ${oy.toFixed(1)}px, 0) scale(0.94)`;
           }
         }
       },
@@ -243,6 +262,8 @@ export class TouchControls {
           this.fireTouchId = null;
           this.input.setVirtualFire(false);
           this.btnFire.classList.remove('active');
+          this.fireBase?.classList.remove('active');
+          this.btnFire.style.transform = '';
         }
       }
     };

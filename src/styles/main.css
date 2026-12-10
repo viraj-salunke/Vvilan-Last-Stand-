@@ -1645,19 +1645,38 @@ kbd {
   font-size: 0.72rem;
 }
 
+.touch-fire-base {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(245, 158, 11, 0.35);
+  background: rgba(10, 16, 28, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.touch-fire-base.active {
+  border-style: solid;
+  border-color: rgba(245, 158, 11, 0.72);
+}
+
 .touch-btn.fire {
-  right: 6px;
-  bottom: 12px;
-  width: 88px;
-  height: 88px;
-  font-size: 1rem;
-  border-color: rgba(245, 158, 11, 0.78);
-  background: rgba(217, 119, 6, 0.42);
+  position: relative;
+  width: 78px;
+  height: 78px;
+  font-size: 0.95rem;
+  border-color: rgba(245, 158, 11, 0.85);
+  background: rgba(217, 119, 6, 0.45);
+  will-change: transform;
 }
 
 .touch-btn.fire.active {
-  background: rgba(245, 158, 11, 0.72);
-  transform: scale(0.95);
+  background: rgba(245, 158, 11, 0.78);
 }
 
 .touch-btn.ads {
