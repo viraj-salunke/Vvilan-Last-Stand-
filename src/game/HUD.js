@@ -246,10 +246,10 @@ export class HUD {
       this.elInteractPrompt.classList.add('hidden');
     }
 
-    // Squad panel (only rebuild DOM when squad HP or downed state changes)
+    // Squad panel (only rebuild DOM when squad HP or KIA status changes)
     const squadKey = allies.length === 0
       ? ''
-      : allies.map((a) => `${a.id}:${a.downed ? 1 : 0}:${Math.round((a.hp / a.maxHp) * 50)}`).join('|');
+      : allies.map((a) => `${a.id}:${a.alive ? 1 : 0}:${Math.round((a.hp / a.maxHp) * 50)}`).join('|');
     if (squadKey !== this._lastSquadKey) {
       this._lastSquadKey = squadKey;
       if (allies.length === 0) {
@@ -257,9 +257,9 @@ export class HUD {
       } else {
         this.elSquadList.innerHTML = allies
           .map((a) => {
-            const pct = Math.max(0, Math.round((a.hp / a.maxHp) * 100));
-            return `<div class="squad-card ${a.downed ? 'downed' : ''}">
-              <span class="squad-card-name">${a.downed ? `${a.name} (DOWN)` : a.name}</span>
+            const pct = a.alive ? Math.max(0, Math.round((a.hp / a.maxHp) * 100)) : 0;
+            return `<div class="squad-card ${a.alive ? '' : 'dead'}">
+              <span class="squad-card-name">${a.alive ? a.name : `${a.name} (KIA)`}</span>
               <div class="squad-hp-bar"><div class="squad-hp-fill" style="width:${pct}%"></div></div>
             </div>`;
           })

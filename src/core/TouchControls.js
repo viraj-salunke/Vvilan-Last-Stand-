@@ -348,18 +348,16 @@ export class TouchControls {
     bindHoldKey(this.btnInteract, 'KeyF');
   }
 
-  updateHudState({ player, promptItem, hasDialogue, nearbyDownedAlly }) {
+  updateHudState({ player, promptItem, hasDialogue }) {
     if (!this.enabled) return;
     this.btnAds.classList.toggle('active', this.input.virtualAdsToggled);
     this.btnCrouch.classList.toggle('active', player.crouched);
     this.btnGrenade.textContent = `FRAG (${player.grenades})`;
 
-    const showInteract = !!(promptItem || hasDialogue || nearbyDownedAlly);
+    const showInteract = !!(promptItem || hasDialogue);
     this.btnInteract.classList.toggle('hidden', !showInteract);
     if (promptItem) {
       this.btnInteract.textContent = promptItem.holdTime > 0 ? `HOLD: ${promptItem.label}` : promptItem.label;
-    } else if (nearbyDownedAlly) {
-      this.btnInteract.textContent = `RALLY ${nearbyDownedAlly.name}`;
     } else if (hasDialogue) {
       this.btnInteract.textContent = 'NEXT LINE';
     }

@@ -69,6 +69,7 @@ export class GameApp {
       highestUnlockedIndex: 0,
       unlockedWeapons: ['pistol'],
       rescuedAllies: [],
+      deadAllies: [],
       liberatedBuildings: 0,
       totalKills: 0,
       totalHeadshots: 0
@@ -93,6 +94,8 @@ export class GameApp {
     this.dialogueCallback = null;
     this.missionCompleteDelay = 0;
     this.officerDropSpawned = false;
+    this._missionSquadCommitted = false;
+    this.missionFallenNames = [];
 
     // Intro runtime (5-panel comic sequence)
     this.introPanelIdx = 0;
@@ -198,6 +201,16 @@ export class GameApp {
         const type = i % 3 === 0 ? 'shotgunner' : 'grunt';
         this.enemies.spawnEnemy(type, offsets[i % offsets.length], { startAlert: true });
       }
+    };
+
+    this.allies.onAllyKilled = (ally) => {
+      this.audio.playHeartFlatline?.();
+      this.hud.pushKillFeed(`${ally.name} KIA — PERMANENT LOSS`, 'headshot');
+      if (this.dialogueQueue.length === 0) {
+        this.hud.setDialogue('TACTICAL COMMS', `${ally.name} is KIA! They won't be coming back.`, '');
+        this.dialogueTimer = 3.8;
+      }
+      this.hud.setCampaignCounters(this.allies.getAliveAllies().length, this.campaign.liberatedBuildings);
     };
 
     this.player.controls.addEventListener('unlock', () => {
@@ -564,6 +577,7 @@ export class GameApp {
       highestUnlockedIndex: 0,
       unlockedWeapons: ['pistol'],
       rescuedAllies: [],
+      deadAllies: [],
       liberatedBuildings: 0,
       totalKills: 0,
       totalHeadshots: 0
@@ -571,6 +585,27 @@ export class GameApp {
     this.weapons.resetForCampaign(['pistol']);
     this._saveProgress();
     this.showMissionBriefing(0);
+  }
+
+  _formatSquadSummary() {
+    const aliveN = this.campaign.rescuedAllies.length;
+    const kiaN = (this.campaign.deadAllies || []).length;
+    if (aliveN === 0 && kiaN === 0) return '0 ALLIES (SOLO)';
+    if (kiaN > 0) return `${aliveN} ALIVE // ${kiaN} KIA`;
+    return `${aliveN} / 6 SOLDIERS`;
+  }
+
+  _commitMissionSquadState() {
+    if (this._missionSquadCommitted) return;
+    this._missionSquadCommitted = true;
+    const deadInMission = this.allies.allies.filter((a) => !a.alive);
+    this.missionFallenNames = deadInMission.map((a) => a.name);
+    const deadSet = new Set([...(this.campaign.deadAllies || []), ...deadInMission.map((a) => a.id)]);
+    this.campaign.deadAllies = Array.from(deadSet);
+    this.campaign.rescuedAllies = this.allies
+      .getAliveAllies()
+      .map((a) => a.id)
+      .filter((id) => !deadSet.has(id));
   }
 
   _saveProgress() {
@@ -590,10 +625,7 @@ export class GameApp {
     document.getElementById('briefing-region').textContent = `SECTOR: ${m.region}`;
     document.getElementById('briefing-badge').textContent = m.act;
     document.getElementById('briefing-objective').textContent = m.objectiveSummary;
-    document.getElementById('briefing-squad').textContent =
-      this.campaign.rescuedAllies.length === 0
-        ? '0 ALLIES (SOLO)'
-        : `${this.campaign.rescuedAllies.length} / 6 SOLDIERS`;
+    document.getElementById('briefing-squad').textContent = this._formatSquadSummary();
     document.getElementById('briefing-weapons').textContent = this.campaign.unlockedWeapons
       .map((id) => WEAPONS[id]?.shortName || id)
       .join(', ');
@@ -608,6 +640,9 @@ export class GameApp {
     this.audio.stopAmbientWar();
     if (this.player.controls.isLocked) this.player.controls.unlock();
 
+    this._commitMissionSquadState();
+    this._saveProgress();
+
     const m = this.currentMission;
     this._showScreen('briefing');
     document.getElementById('debrief-stats').classList.remove('hidden');
@@ -615,6 +650,7 @@ export class GameApp {
     document.getElementById('briefing-title').textContent = `SECTOR SECURED // ${m.title.toUpperCase()}`;
     document.getElementById('briefing-region').textContent = `SECTOR: ${m.region}`;
     document.getElementById('briefing-badge').textContent = 'CLEARED';
+    document.getElementById('briefing-squad').textContent = this._formatSquadSummary();
 
     const acc = this.shotsFired > 0 ? Math.round((this.shotsHit / this.shotsFired) * 100) : 0;
     const mins = String(Math.floor(this.missionTimer / 60)).padStart(2, '0');
@@ -627,7 +663,11 @@ export class GameApp {
     const hasNext = this.campaign.missionIndex + 1 < MISSIONS.length;
     document.getElementById('btn-deploy-label').textContent = hasNext ? 'NEXT MISSION BRIEFING' : 'CAMPAIGN EPILOGUE';
 
-    this._runTypewriter(document.getElementById('briefing-text'), m.debrief);
+    const casualtyLine =
+      this.missionFallenNames.length > 0
+        ? `\n\nCASUALTY REPORT: ${this.missionFallenNames.join(', ')} KIA — LOST PERMANENTLY.`
+        : '';
+    this._runTypewriter(document.getElementById('briefing-text'), `${m.debrief}${casualtyLine}`);
   }
 
   _runTypewriter(el, text) {
@@ -672,7 +712,9 @@ export class GameApp {
     this.player.reset(new THREE.Vector3(sp.x, sp.y || 0, sp.z), sp.yaw || 0);
     this.player.grenades = Math.max(2, this.player.grenades);
 
-    // Spawn rescued squad allies
+    // Spawn surviving squad allies from completed previous missions
+    const deadSet = new Set(this.campaign.deadAllies || []);
+    this.campaign.rescuedAllies = this.campaign.rescuedAllies.filter((id) => !deadSet.has(id));
     this.allies.spawnSquad(this.campaign.rescuedAllies, this.player.pos, sp.yaw || 0);
 
     // Spawn supplies
@@ -699,6 +741,8 @@ export class GameApp {
     this.shotsHit = 0;
     this.missionCompleteDelay = 0;
     this.officerDropSpawned = false;
+    this._missionSquadCommitted = false;
+    this.missionFallenNames = [];
     this.dialogueQueue = [];
     this.dialogueTimer = 0;
     this.hud.setDialogue('', '');
@@ -718,7 +762,7 @@ export class GameApp {
       this._setupBossMission(m);
     }
 
-    this.hud.setCampaignCounters(this.campaign.rescuedAllies.length, this.campaign.liberatedBuildings);
+    this.hud.setCampaignCounters(this.allies.getAliveAllies().length, this.campaign.liberatedBuildings);
     this._refreshMissionSelectList();
 
     this.touchControls.resetTouches();
@@ -832,7 +876,13 @@ export class GameApp {
     }
 
     this.waypoint = { pos: new THREE.Vector3(0, 2.5, -14), label: 'ZAREO' };
-    this.hud.setObjective(m.id, m.title, 'Defeat Zareo and free the President of Vvilan', 'Full Squad Engaged');
+    const aliveSquad = this.allies.getAliveAllies().length;
+    this.hud.setObjective(
+      m.id,
+      m.title,
+      'Defeat Zareo and free the President of Vvilan',
+      aliveSquad === 0 ? 'Solo Assault' : `${aliveSquad} Squadmate${aliveSquad > 1 ? 's' : ''} Engaged`
+    );
     this.hud.setDialogue('ZAREO', 'So the last stray from Vvilan survived the purge. Come — let me finish what I started!', '');
     this.dialogueTimer = 5.0;
   }
@@ -922,6 +972,7 @@ export class GameApp {
     }
     this.campaign.unlockedWeapons = Array.from(unlocked);
     this.campaign.rescuedAllies = allies;
+    this.campaign.deadAllies = [];
     this.campaign.liberatedBuildings = buildings;
     this.campaign.missionIndex = idx;
     if (targetMission) {
@@ -939,6 +990,8 @@ export class GameApp {
   }
 
   showVictory() {
+    this._commitMissionSquadState();
+    this._saveProgress();
     this.state = 'VICTORY';
     this.touchControls.resetTouches();
     this.input.virtualAdsToggled = false;
@@ -947,7 +1000,9 @@ export class GameApp {
     if (this.player.controls.isLocked) this.player.controls.unlock();
     document.getElementById('vic-kills').textContent = this.campaign.totalKills;
     document.getElementById('vic-headshots').textContent = this.campaign.totalHeadshots;
-    document.getElementById('vic-allies').textContent = `${this.campaign.rescuedAllies.length} / 6`;
+    const aliveN = this.campaign.rescuedAllies.length;
+    const kiaN = (this.campaign.deadAllies || []).length;
+    document.getElementById('vic-allies').textContent = kiaN > 0 ? `${aliveN} / 6 (${kiaN} KIA)` : `${aliveN} / 6`;
     document.getElementById('vic-buildings').textContent = `${this.campaign.liberatedBuildings} / 8`;
     this._showScreen('victory');
   }
@@ -1021,11 +1076,8 @@ export class GameApp {
             onComplete: () => {
               this.containerHandle.open();
               const allyDef = ALLY_ROSTER.find((a) => a.id === m.allyId);
-              if (!this.campaign.rescuedAllies.includes(m.allyId)) {
-                this.campaign.rescuedAllies.push(m.allyId);
-              }
               this.allies.addAlly(m.allyId, this.containerHandle.spawnAllyPos);
-              this.hud.setCampaignCounters(this.campaign.rescuedAllies.length, this.campaign.liberatedBuildings);
+              this.hud.setCampaignCounters(this.allies.getAliveAllies().length, this.campaign.liberatedBuildings);
               this.hud.showUnlockBanner('SOLDIER RESCUED — SQUAD GROWS', `${allyDef?.name || 'ALLY'} JOINED YOUR SQUAD`);
               this.hud.setDialogue(allyDef?.name || 'SOLDIER', 'Thanks for pulling me out! I’m locked, loaded, and right behind you!', '');
               this.waypoint = null;
@@ -1054,7 +1106,7 @@ export class GameApp {
             onComplete: () => {
               this.buildingHandle.liberate();
               this.campaign.liberatedBuildings = Math.min(8, this.campaign.liberatedBuildings + 1);
-              this.hud.setCampaignCounters(this.campaign.rescuedAllies.length, this.campaign.liberatedBuildings);
+              this.hud.setCampaignCounters(this.allies.getAliveAllies().length, this.campaign.liberatedBuildings);
               this.missionPhase = 'CLAIM_WEAPON';
               const wDef = WEAPONS[m.weaponUnlock];
               this.waypoint = { pos: this.buildingHandle.weaponPos.clone().add(new THREE.Vector3(0, 1.5, 0)), label: wDef.shortName };
@@ -1104,21 +1156,11 @@ export class GameApp {
               this.waypoint = null;
               this.missionPhase = 'VICTORY_WAIT';
               this.missionCompleteDelay = 1.6;
+              this._commitMissionSquadState();
               this._saveProgress();
             }
           });
         }
-      }
-    }
-  }
-
-  _tryRallyNearbyAlly() {
-    if (!this.input.wasPressed('KeyF')) return;
-    for (const a of this.allies.allies) {
-      if (a.downed && a.pos.distanceTo(this.player.pos) < 3.4) {
-        this.allies.rallyAlly(a);
-        this.hud.pushKillFeed(`RALLIED ${a.name}`, 'ally');
-        break;
       }
     }
   }
@@ -1156,22 +1198,13 @@ export class GameApp {
       this.particles.update(dt);
       this.levelBuilder.update(dt, this.time);
 
-      this._tryRallyNearbyAlly();
       const promptItem = this.interactables.update(dt, this.time, this.player.pos, this.input);
       this._updateMissionLogic(dt);
 
-      let nearbyDownedAlly = null;
-      for (const a of this.allies.allies) {
-        if (a.downed && a.pos.distanceTo(this.player.pos) < 3.4) {
-          nearbyDownedAlly = a;
-          break;
-        }
-      }
       this.touchControls.updateHudState({
         player: this.player,
         promptItem,
-        hasDialogue: this.dialogueQueue.length > 0 && this.dialogueTimer > 0,
-        nearbyDownedAlly
+        hasDialogue: this.dialogueQueue.length > 0 && this.dialogueTimer > 0
       });
 
       if (!this.player.alive) {

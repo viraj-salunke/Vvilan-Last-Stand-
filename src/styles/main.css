@@ -867,9 +867,9 @@ kbd {
   width: 175px;
 }
 
-.squad-card.downed {
+.squad-card.dead {
   border-left-color: var(--danger);
-  opacity: 0.8;
+  opacity: 0.65;
 }
 
 .squad-card-name {
@@ -877,6 +877,11 @@ kbd {
   font-size: 0.82rem;
   font-weight: 600;
   flex: 1;
+}
+
+.squad-card.dead .squad-card-name {
+  color: #fca5a5;
+  text-decoration: line-through;
 }
 
 .squad-hp-bar {
@@ -890,7 +895,7 @@ kbd {
   background: var(--ally);
 }
 
-.squad-card.downed .squad-hp-fill {
+.squad-card.dead .squad-hp-fill {
   background: var(--danger);
 }
 

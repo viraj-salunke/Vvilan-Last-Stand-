@@ -361,14 +361,14 @@ export class EnemyManager {
         e.hpBarGroup.quaternion.copy(camera.quaternion);
       }
 
-      // Pick nearest valid target (player or active non-downed ally)
+      // Pick nearest valid target (player or living ally)
       let targetPos = playerEye;
       let targetObj = player;
       let targetIsPlayer = true;
       let minDist = e.pos.distanceTo(player.pos);
 
       for (const a of allies) {
-        if (a.downed) continue;
+        if (!a.alive) continue;
         const d = e.pos.distanceTo(a.pos);
         // Prefer closer threat slightly
         if (d < minDist * 0.8) {
@@ -603,7 +603,7 @@ export class EnemyManager {
           if (dmg > 2) player.takeDamage(dmg);
         }
         for (const a of allies) {
-          if (a.downed) continue;
+          if (!a.alive) continue;
           const dA = pos.distanceTo(a.pos);
           if (dA < p.radius) {
             a.takeDamage(p.damage * 0.5);

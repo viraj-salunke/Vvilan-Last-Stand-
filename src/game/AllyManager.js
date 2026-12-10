@@ -17,6 +17,15 @@ export class AllyManager {
     this.particles = particles;
     this.audio = audio;
     this.allies = [];
+    this.onAllyKilled = null;
+  }
+
+  getAliveAllies() {
+    return this.allies.filter((a) => a.alive);
+  }
+
+  getDeadAllyIds() {
+    return this.allies.filter((a) => !a.alive).map((a) => a.id);
   }
 
   clear() {
@@ -109,6 +118,7 @@ export class AllyManager {
     group.add(leftLeg, rightLeg, torso, vest, pauldronL, pauldronR, stripe, head, visor, gun, marker);
     this.scene.add(group);
 
+    const manager = this;
     const ally = {
       id: def.id,
       name: def.name,
@@ -117,23 +127,26 @@ export class AllyManager {
       leftLeg,
       rightLeg,
       marker,
+      cyanMat,
       pos: group.position,
       vel: new THREE.Vector3(),
       hp: 130,
       maxHp: 130,
-      downed: false,
-      recoverTimer: 0,
+      alive: true,
       fireCooldown: Math.random() * 0.4,
       walkPhase: Math.random() * 6.28,
       strafeDir: Math.random() < 0.5 ? -1 : 1,
-      outOfCombatTimer: 0,
       takeDamage(amt) {
-        if (this.downed) return;
+        if (!this.alive) return;
         this.hp = Math.max(0, this.hp - amt);
-        this.outOfCombatTimer = 0;
         if (this.hp <= 0) {
-          this.downed = true;
-          this.recoverTimer = 11.0;
+          this.alive = false;
+          this.vel.set(0, 0, 0);
+          this.marker.visible = false;
+          this.cyanMat.color.setHex(0x475569);
+          this.cyanMat.emissive.setHex(0x1f2937);
+          this.cyanMat.emissiveIntensity = 0.2;
+          manager._handleAllyDeath(this);
         }
       }
     };
@@ -142,39 +155,36 @@ export class AllyManager {
     return ally;
   }
 
-  rallyAlly(ally) {
-    if (!ally || !ally.downed) return false;
-    ally.downed = false;
-    ally.hp = ally.maxHp * 0.75;
-    ally.recoverTimer = 0;
-    this.audio.playUiBlip(920);
-    return true;
+  _handleAllyDeath(ally) {
+    this.particles.spawnBurst(
+      ally.pos.clone().add(new THREE.Vector3(0, 1.1, 0)),
+      0xdc2626,
+      14,
+      5.2,
+      0.08,
+      0.45,
+      10
+    );
+    if (this.onAllyKilled) {
+      this.onAllyKilled(ally);
+    }
   }
 
   update(dt, player, enemyManager) {
     const aliveEnemies = enemyManager.getAliveEnemies();
+    const aliveAllies = this.getAliveAllies();
 
-    this.allies.forEach((a, idx) => {
-      a.marker.rotation.y += dt * 2.5;
-
-      if (a.downed) {
-        a.recoverTimer -= dt;
-        a.group.rotation.x = THREE.MathUtils.lerp(a.group.rotation.x, -0.85, Math.min(1, dt * 8));
-        a.marker.material.color.setHex(0xef4444);
-        if (a.recoverTimer <= 0) {
-          a.downed = false;
-          a.hp = a.maxHp * 0.65;
-        }
+    this.allies.forEach((a) => {
+      if (!a.alive) {
+        a.group.rotation.x = THREE.MathUtils.lerp(a.group.rotation.x, -Math.PI * 0.48, Math.min(1, dt * 8));
         return;
       }
 
+      a.marker.rotation.y += dt * 2.5;
       a.group.rotation.x = THREE.MathUtils.lerp(a.group.rotation.x, 0, Math.min(1, dt * 10));
       a.marker.material.color.setHex(0x38bdf8);
 
-      a.outOfCombatTimer += dt;
-      if (a.outOfCombatTimer > 4 && a.hp < a.maxHp) {
-        a.hp = Math.min(a.maxHp, a.hp + dt * 12);
-      }
+      const idx = aliveAllies.indexOf(a);
 
       // Acquire nearest visible enemy within 42m
       let targetEnemy = null;
@@ -193,7 +203,7 @@ export class AllyManager {
       }
 
       // Desired formation slot around player
-      const angle = ((idx + 1) / (this.allies.length + 1)) * Math.PI * 1.4 - Math.PI * 0.7;
+      const angle = ((idx + 1) / (aliveAllies.length + 1)) * Math.PI * 1.4 - Math.PI * 0.7;
       const pEuler = new THREE.Euler().setFromQuaternion(player.aimNode.quaternion, 'YXZ');
       const formAngle = pEuler.y + Math.PI + angle;
       const formRadius = 2.8 + Math.floor(idx / 2) * 1.6;
