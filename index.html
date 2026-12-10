@@ -13,57 +13,26 @@
   <div id="game-root">
     <canvas id="game-canvas"></canvas>
 
-    <!-- PRE-GAME 5-PANEL MANGA / GTA COMIC INTRO -->
+    <!-- PRE-GAME GTA V STYLE FULL-SCREEN SLIDESHOW INTRO -->
     <section id="intro-screen" class="overlay-screen active">
       <div id="comic-stage" class="comic-stage">
         <div id="comic-panel-frame" class="comic-panel-frame">
           <img id="comic-panel-img-a" class="comic-panel-img active" alt="Vvilan Story Panel" />
           <img id="comic-panel-img-b" class="comic-panel-img" alt="Vvilan Story Panel" />
-          <div class="comic-halftone"></div>
-        </div>
-      </div>
-      <div class="vignette"></div>
-      <div class="scanlines"></div>
-
-      <div class="intro-topbar">
-        <div class="signal-badge">
-          <span class="pulse-dot"></span>
-          <span>VVILAN EMERGENCY BROADCAST // ENCRYPTED CHANNEL 09</span>
-          <span id="intro-chapter-tag" class="intro-chapter-tag">PANEL 01 // PROSPERITY</span>
-        </div>
-        <div class="intro-controls-right">
-          <button id="btn-intro-audio" class="ghost-btn audio-cta" type="button">AUDIO: ENABLE VOICE &amp; SCORE</button>
-          <button id="btn-intro-skip" class="ghost-btn" type="button">SKIP INTRO &gt;&gt;</button>
         </div>
       </div>
 
-      <div class="intro-stage comic-layout">
-        <div id="intro-logo-wrap" class="intro-logo-wrap">
-          <div class="eyebrow">OPERATION LAST STAND</div>
-          <h1 class="game-title">VVILAN<span>: LAST STAND</span></h1>
-        </div>
+      <button id="btn-intro-skip" class="ghost-btn intro-skip-corner" type="button">SKIP INTRO &gt;&gt;</button>
 
-        <div id="intro-cta" class="intro-cta hidden">
-          <button id="btn-begin-mission" class="primary-btn pulse-glow" type="button">
-            <span class="btn-tag">PRESS START</span>
-            <span class="btn-main">BEGIN MISSION</span>
-          </button>
-          <button id="btn-continue-campaign" class="secondary-btn hidden" type="button">
-            CONTINUE CAMPAIGN (<span id="continue-mission-label">MISSION 1</span>)
-          </button>
+      <div class="gta-loading-dock">
+        <div class="gta-loading-row">
+          <span class="gta-spinner"></span>
+          <span id="gta-loading-label" class="gta-loading-label">LOADING VVILAN: LAST STAND</span>
+          <span id="gta-loading-pct" class="gta-loading-pct">0%</span>
         </div>
-
-        <div id="comic-caption-dock" class="comic-caption-dock">
-          <p id="intro-subtitle-line" class="intro-subtitle-line"></p>
-          <div class="comic-nav-row">
-            <div id="comic-pips" class="comic-pips"></div>
-            <button id="btn-intro-next" class="ghost-btn comic-next-btn" type="button">NEXT PANEL &rarr;</button>
-          </div>
+        <div class="intro-progress-track">
+          <div id="intro-progress-fill" class="intro-progress-fill"></div>
         </div>
-      </div>
-
-      <div class="intro-progress-track">
-        <div id="intro-progress-fill" class="intro-progress-fill"></div>
       </div>
     </section>
 

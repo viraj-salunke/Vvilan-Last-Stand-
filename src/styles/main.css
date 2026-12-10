@@ -96,39 +96,26 @@ html, body {
   text-transform: uppercase;
 }
 
-/* PRE-GAME 5-PANEL MANGA / GTA COMIC INTRO */
+/* PRE-GAME GTA V STYLE FULL-SCREEN SLIDESHOW INTRO */
 #intro-screen {
-  justify-content: space-between;
-  background: #05070c;
-  padding: 20px 26px 14px;
+  justify-content: flex-end;
+  background: #04060b;
+  padding: 0;
 }
 
 .comic-stage {
   position: absolute;
   inset: 0;
   z-index: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 62px 24px 136px;
   overflow: hidden;
-  background: radial-gradient(circle at center, #0e1525 0%, #04060b 100%);
+  background: #04060b;
 }
 
 .comic-panel-frame {
   position: relative;
-  width: min(1160px, 94vw);
+  width: 100%;
   height: 100%;
-  max-height: 680px;
   overflow: hidden;
-  border: 2px solid rgba(245, 158, 11, 0.55);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.9);
-  background: #0b111d;
-  transition: opacity 0.6s ease;
-}
-
-#intro-screen.cta-ready .comic-panel-frame {
-  opacity: 0.48;
 }
 
 .comic-panel-img {
@@ -139,12 +126,62 @@ html, body {
   object-fit: cover;
   opacity: 0;
   transform: scale(1);
-  transition: opacity 0.65s ease;
+  transition: opacity 0.8s ease;
   will-change: opacity, transform;
 }
 
 .comic-panel-img.active {
   opacity: 1;
+}
+
+.intro-skip-corner {
+  position: absolute;
+  top: calc(18px + env(safe-area-inset-top, 0px));
+  right: calc(20px + env(safe-area-inset-right, 0px));
+  z-index: 5;
+  background: rgba(6, 9, 16, 0.72);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #f8fafc;
+}
+
+.gta-loading-dock {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  padding: 28px calc(24px + env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) calc(24px + env(safe-area-inset-left, 0px));
+  background: linear-gradient(180deg, transparent 0%, rgba(4, 6, 12, 0.82) 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gta-loading-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #f1f5f9;
+}
+
+.gta-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  border-top-color: var(--accent-hot);
+  animation: gtaSpin 0.8s linear infinite;
+}
+
+.gta-loading-pct {
+  margin-left: auto;
+  color: var(--accent-hot);
+}
+
+@keyframes gtaSpin {
+  to { transform: rotate(360deg); }
 }
 
 .comic-panel-img.motion-zoom-in {
