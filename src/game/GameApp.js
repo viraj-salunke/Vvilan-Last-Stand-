@@ -337,6 +337,32 @@ export class GameApp {
       this.pauseGame();
     });
 
+    const toggleFullscreen = () => {
+      try {
+        if (!document.fullscreenElement) {
+          const el = document.documentElement;
+          const req = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (req) Promise.resolve(req.call(el)).catch(() => {});
+        } else {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exit) Promise.resolve(exit.call(document)).catch(() => {});
+        }
+      } catch {}
+    };
+
+    const btnHudFs = document.getElementById('btn-hud-fullscreen');
+    const btnPauseFs = document.getElementById('btn-pause-fullscreen');
+    btnHudFs.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleFullscreen();
+    });
+    btnPauseFs.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', () => {
+      const isFs = !!document.fullscreenElement;
+      btnHudFs.textContent = isFs ? '✕' : '⛶';
+      btnPauseFs.textContent = isFs ? 'FULLSCREEN: ON' : 'FULLSCREEN: OFF';
+    });
+
     // Settings sliders & mobile options
     const optSens = document.getElementById('opt-sensitivity');
     const optFov = document.getElementById('opt-fov');
@@ -775,6 +801,12 @@ export class GameApp {
     if (!this.touchControls.enabled) {
       try {
         this.player.controls.lock();
+      } catch {}
+    } else if (!document.fullscreenElement) {
+      try {
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req) Promise.resolve(req.call(el)).catch(() => {});
       } catch {}
     }
   }

@@ -23,8 +23,6 @@ export class TouchControls {
     this.btnReload = document.getElementById('btn-touch-reload');
     this.btnGrenade = document.getElementById('btn-touch-grenade');
     this.btnWeapon = document.getElementById('btn-touch-weapon');
-    this.btnLeanL = document.getElementById('btn-touch-lean-l');
-    this.btnLeanR = document.getElementById('btn-touch-lean-r');
     this.btnInteract = document.getElementById('btn-touch-interact');
 
     this.moveTouchId = null;
@@ -296,8 +294,6 @@ export class TouchControls {
     });
 
     bindHoldKey(this.btnInteract, 'KeyF');
-    bindHoldKey(this.btnLeanL, 'KeyQ');
-    bindHoldKey(this.btnLeanR, 'KeyE');
   }
 
   updateHudState({ player, promptItem, hasDialogue, nearbyDownedAlly }) {
