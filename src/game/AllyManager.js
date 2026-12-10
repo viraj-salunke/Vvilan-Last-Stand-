@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TextureLibrary } from '../core/TextureLibrary.js';
 
 export const ALLY_ROSTER = [
   { id: 'vance', name: 'SGT. VANCE', specialty: 'Rifleman', damage: 16, fireRate: 0.42 },
@@ -49,7 +50,19 @@ export class AllyManager {
     const group = new THREE.Group();
     group.position.copy(pos);
 
-    const armorMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.5, metalness: 0.35 });
+    const allyCamo = TextureLibrary.getCamoTexture('ally_navy', '#1e3a5f', '#0f172a', '#2563eb', 2);
+    const armorMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: allyCamo,
+      roughness: 0.48,
+      metalness: 0.35
+    });
+    const vestMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: TextureLibrary.getCarbonTexture('#141c28'),
+      roughness: 0.55,
+      metalness: 0.4
+    });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
     const cyanMat = new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
@@ -58,24 +71,32 @@ export class AllyManager {
     });
 
     const legGeo = new THREE.BoxGeometry(0.21, 0.72, 0.22);
-    const leftLeg = new THREE.Mesh(legGeo, darkMat);
+    const leftLeg = new THREE.Mesh(legGeo, armorMat);
     leftLeg.position.set(-0.15, 0.36, 0);
-    const rightLeg = new THREE.Mesh(legGeo, darkMat);
+    const rightLeg = new THREE.Mesh(legGeo, armorMat);
     rightLeg.position.set(0.15, 0.36, 0);
 
     const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.76, 0.34), armorMat);
     torso.position.set(0, 1.1, 0);
 
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.36), cyanMat);
+    const vest = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.5, 0.4), vestMat);
+    vest.position.set(0, 1.14, 0);
+
+    const pauldronL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.35), vestMat);
+    pauldronL.position.set(-0.35, 1.34, 0);
+    const pauldronR = pauldronL.clone();
+    pauldronR.position.x = 0.35;
+
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.41), cyanMat);
     stripe.position.set(0, 1.24, 0);
 
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), armorMat);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), vestMat);
     head.position.set(0, 1.68, 0);
 
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.1, 0.08), cyanMat);
-    visor.position.set(0, 1.7, 0.15);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.08), cyanMat);
+    visor.position.set(0, 1.7, 0.16);
 
-    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.58), darkMat);
+    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.62), darkMat);
     gun.position.set(0.32, 1.16, 0.28);
 
     // Subtle floating ally chevron diamond above head
@@ -85,7 +106,7 @@ export class AllyManager {
     );
     marker.position.set(0, 2.25, 0);
 
-    group.add(leftLeg, rightLeg, torso, stripe, head, visor, gun, marker);
+    group.add(leftLeg, rightLeg, torso, vest, pauldronL, pauldronR, stripe, head, visor, gun, marker);
     this.scene.add(group);
 
     const ally = {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TextureLibrary } from '../core/TextureLibrary.js';
 
 export class LevelBuilder {
   constructor(scene, collisionWorld) {
@@ -16,7 +17,6 @@ export class LevelBuilder {
       if (obj.material) {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const m of mats) {
-          if (m.map) m.map.dispose();
           m.dispose();
         }
       }
@@ -67,9 +67,17 @@ export class LevelBuilder {
     const theme = missionCfg.theme;
     const coverPoints = [];
 
-    // Sky & atmospheric fog
+    // Sky dome gradient + atmospheric fog
     this.scene.background = new THREE.Color(theme.sky);
     this.scene.fog = new THREE.FogExp2(theme.fog, theme.fogDensity || 0.014);
+    const skyTex = TextureLibrary.getSkyTexture(theme.sky, theme.fog);
+    if (skyTex) {
+      const skyDome = new THREE.Mesh(
+        new THREE.SphereGeometry(195, 16, 12),
+        new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+      );
+      this.levelGroup.add(skyDome);
+    }
 
     // Lighting
     const hemi = new THREE.HemisphereLight(theme.hemiSky, theme.hemiGround, theme.hemiIntensity ?? 0.9);
@@ -88,19 +96,20 @@ export class LevelBuilder {
     dir.shadow.camera.bottom = -sBounds;
     this.levelGroup.add(dir);
 
-    // Ground plane
+    // Ground plane with rich weathered aggregate texture
     const size = missionCfg.arenaSize || { w: 92, d: 92 };
-    const groundTex = this._makeGroundTexture(theme.ground, theme.groundGrid);
+    const groundTex = TextureLibrary.getGroundTexture(theme.ground, theme.groundGrid);
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(size.w + 40, size.d + 40),
-      new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.92, metalness: 0.08 })
+      new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.9, metalness: 0.1 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     this.levelGroup.add(ground);
 
     // Arena Perimeter Walls + Distant Skyline Silhouette
-    const wallMat = new THREE.MeshStandardMaterial({ color: theme.wallColor, roughness: 0.85, metalness: 0.15 });
+    const wallTex = TextureLibrary.getCrateTexture(theme.wallColor, theme.groundGrid);
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: wallTex, roughness: 0.82, metalness: 0.18 });
     const hw = size.w * 0.5;
     const hd = size.d * 0.5;
     const wh = 8;
@@ -124,8 +133,9 @@ export class LevelBuilder {
       this.levelGroup.add(bg);
     }
 
-    // Build custom blocks from mission config
-    const crateMat = new THREE.MeshStandardMaterial({ color: theme.coverColor || 0x475569, roughness: 0.72, metalness: 0.25 });
+    // Build custom blocks from mission config with stenciled military crate textures
+    const crateTex = TextureLibrary.getCrateTexture(theme.coverColor || 0x475569, theme.accent || 0xf59e0b);
+    const crateMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: crateTex, roughness: 0.68, metalness: 0.28 });
     const trimMat = new THREE.MeshStandardMaterial({ color: theme.accent, emissive: theme.accent, emissiveIntensity: 0.35 });
 
     for (const b of missionCfg.blocks || []) {
@@ -288,7 +298,8 @@ export class LevelBuilder {
     group.position.copy(pos);
     group.rotation.y = yaw;
 
-    const cMat = new THREE.MeshStandardMaterial({ color, roughness: 0.65, metalness: 0.35 });
+    const contTex = TextureLibrary.getContainerTexture(color);
+    const cMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: contTex, roughness: 0.58, metalness: 0.42 });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
 
     // Container walls (hollow front so player sees inside when opened!)
