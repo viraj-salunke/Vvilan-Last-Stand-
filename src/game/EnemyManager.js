@@ -215,7 +215,8 @@ export class EnemyManager {
 
   damageEnemy(enemy, amount, byPlayer = true, isHeadshot = false) {
     if (!enemy || !enemy.alive) return false;
-    enemy.hp -= amount;
+    const finalDmg = isHeadshot && !enemy.def.isBoss ? Math.max(amount, enemy.hp) : amount;
+    enemy.hp -= finalDmg;
     enemy.hitFlash = 0.12;
     enemy.hpBarGroup.visible = !enemy.def.isBoss;
 
