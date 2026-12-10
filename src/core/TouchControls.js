@@ -18,6 +18,7 @@ export class TouchControls {
 
     this.fireBase = document.getElementById('touch-fire-base');
     this.btnFire = document.getElementById('btn-touch-fire');
+    this.btnFireLeft = document.getElementById('btn-touch-fire-left');
     this.btnAds = document.getElementById('btn-touch-ads');
     this.btnJump = document.getElementById('btn-touch-jump');
     this.btnCrouch = document.getElementById('btn-touch-crouch');
@@ -35,6 +36,7 @@ export class TouchControls {
     this.lookLastY = 0;
 
     this.fireTouchId = null;
+    this.fireLeftTouchId = null;
     this.fireOriginX = 0;
     this.fireOriginY = 0;
     this.fireLastX = 0;
@@ -62,6 +64,7 @@ export class TouchControls {
     this.moveTouchId = null;
     this.lookTouchId = null;
     this.fireTouchId = null;
+    this.fireLeftTouchId = null;
     this.input.setVirtualFire(false);
     this.input.setVirtualKey('KeyF', false);
     this.input.setVirtualKey('KeyQ', false);
@@ -73,6 +76,7 @@ export class TouchControls {
     this.sprintTag?.classList.add('hidden');
     if (this.stickKnob) this.stickKnob.style.transform = 'translate3d(0px, 0px, 0)';
     this.btnFire?.classList.remove('active');
+    this.btnFireLeft?.classList.remove('active');
     this.fireBase?.classList.remove('active');
     if (this.btnFire) this.btnFire.style.transform = '';
   }
@@ -260,7 +264,7 @@ export class TouchControls {
       for (const t of e.changedTouches) {
         if (t.identifier === this.fireTouchId) {
           this.fireTouchId = null;
-          this.input.setVirtualFire(false);
+          this.input.setVirtualFire(this.fireLeftTouchId !== null);
           this.btnFire.classList.remove('active');
           this.fireBase?.classList.remove('active');
           this.btnFire.style.transform = '';
@@ -269,6 +273,33 @@ export class TouchControls {
     };
     this.btnFire.addEventListener('touchend', endFire, { passive: false });
     this.btnFire.addEventListener('touchcancel', endFire, { passive: false });
+
+    // Secondary Smaller Left-Side Fire Button (PUBG-style left fire button)
+    if (this.btnFireLeft) {
+      this.btnFireLeft.addEventListener(
+        'touchstart',
+        (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (this.fireLeftTouchId !== null) return;
+          this.fireLeftTouchId = e.changedTouches[0].identifier;
+          this.input.setVirtualFire(true);
+          this.btnFireLeft.classList.add('active');
+        },
+        { passive: false }
+      );
+      const endFireLeft = (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === this.fireLeftTouchId) {
+            this.fireLeftTouchId = null;
+            this.input.setVirtualFire(this.fireTouchId !== null);
+            this.btnFireLeft.classList.remove('active');
+          }
+        }
+      };
+      this.btnFireLeft.addEventListener('touchend', endFireLeft, { passive: false });
+      this.btnFireLeft.addEventListener('touchcancel', endFireLeft, { passive: false });
+    }
 
     // Tap / Hold Helpers
     const bindTap = (el, onTap) => {

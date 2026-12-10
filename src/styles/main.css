@@ -1679,6 +1679,21 @@ kbd {
   background: rgba(245, 158, 11, 0.78);
 }
 
+.touch-btn.fire-left {
+  left: calc(32px + env(safe-area-inset-left, 0px));
+  bottom: calc(212px + env(safe-area-inset-bottom, 0px));
+  width: 58px;
+  height: 58px;
+  font-size: 0.75rem;
+  border-color: rgba(245, 158, 11, 0.78);
+  background: rgba(217, 119, 6, 0.38);
+}
+
+.touch-btn.fire-left.active {
+  background: rgba(245, 158, 11, 0.76);
+  transform: scale(0.93);
+}
+
 .touch-btn.ads {
   right: 110px;
   bottom: 10px;
@@ -1837,6 +1852,11 @@ body.touch-active .ammo-mag {
 @media (max-height: 460px) {
   .touch-move-zone {
     padding-bottom: 64px;
+  }
+  .touch-btn.fire-left {
+    bottom: 174px;
+    width: 52px;
+    height: 52px;
   }
   .touch-stick-base {
     width: 96px;
