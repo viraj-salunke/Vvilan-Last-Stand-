@@ -229,6 +229,16 @@ html, body {
   color: var(--accent-hot);
 }
 
+.intro-music-credits {
+  align-self: flex-end;
+  text-align: right;
+  font-size: clamp(0.62rem, 1.05vw, 0.72rem);
+  letter-spacing: 0.06em;
+  color: rgba(226, 232, 240, 0.72);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  margin-top: 2px;
+}
+
 @keyframes gtaSpin {
   to { transform: rotate(360deg); }
 }

@@ -121,8 +121,9 @@ export class GameApp {
   }
 
   _wireCallbacks() {
-    this.weapons.onShotFired = () => {
+    this.weapons.onShotFired = (def) => {
       this.shotsFired += 1;
+      this.touchControls.vibrateFire(def?.id);
     };
 
     this.weapons.onHitEnemy = (enemy, dmg, isHeadshot) => {
@@ -239,7 +240,7 @@ export class GameApp {
       this._startIntroSequence();
     });
 
-    // Intro controls (GTA V style full-screen slideshow + bottom loading bar + synced caption + masti song)
+    // Intro controls (GTA V style full-screen slideshow + bottom loading bar + synced caption + Overdue theme)
     this.introScreenEl = document.getElementById('intro-screen');
     this.comicFrameEl = document.getElementById('comic-panel-frame');
     this.comicImgA = document.getElementById('comic-panel-img-a');
@@ -491,7 +492,7 @@ export class GameApp {
 
     this._showIntroPanel(0);
 
-    // Attempt autoplay of masti.mp3 immediately (and guaranteed on Start Gate / first tap)
+    // Attempt autoplay of Overdue intro theme immediately (and guaranteed on Start Gate / first tap)
     this.audio.playIntroSong().then((started) => {
       if (started) this.introAudioEnabled = true;
     });

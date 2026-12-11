@@ -185,10 +185,10 @@ export class AudioEngine {
     this.droneNodes = null;
   }
 
-  // Play main intro theme song (/assets/masti.mp3) starting at 0:24
-  playIntroSong(startSec = 24) {
+  // Play main intro theme song (/assets/overdue.mp3)
+  playIntroSong(startSec = 0) {
     if (!this.introSong) {
-      this.introSong = new Audio('/assets/masti.mp3');
+      this.introSong = new Audio('/assets/overdue.mp3');
       this.introSong.preload = 'auto';
       this.introSong.loop = true;
       this.introSong.volume = Math.min(1, this.volume * 0.85);
@@ -197,13 +197,17 @@ export class AudioEngine {
       this.introSong.addEventListener('loadedmetadata', () => {
         if (!this._introSongSeekApplied) {
           this._introSongSeekApplied = true;
-          try { this.introSong.currentTime = startSec; } catch {}
+          try {
+            if (startSec > 0) this.introSong.currentTime = startSec;
+          } catch {}
         }
       });
     }
     if (!this._introSongSeekApplied && this.introSong.readyState >= 1) {
       this._introSongSeekApplied = true;
-      try { this.introSong.currentTime = startSec; } catch {}
+      try {
+        if (startSec > 0) this.introSong.currentTime = startSec;
+      } catch {}
     }
     try {
       return this.introSong.play().then(() => true).catch(() => false);
@@ -218,7 +222,7 @@ export class AudioEngine {
         this.introSong.pause();
         this._introSongSeekApplied = false;
         if (this.introSong.readyState >= 1) {
-          this.introSong.currentTime = 24;
+          this.introSong.currentTime = 0;
         }
       } catch {}
     }

@@ -582,7 +582,7 @@ export class WeaponSystem {
 
     ammo.mag -= 1;
     this.audio.playGunshot(def.id, 1.0);
-    if (this.onShotFired) this.onShotFired();
+    if (this.onShotFired) this.onShotFired(def);
 
     // Kick & muzzle flash
     this.kickZ = Math.min(0.14, this.kickZ + (def.id === 'shotgun' || def.id === 'sniper' ? 0.11 : 0.055));

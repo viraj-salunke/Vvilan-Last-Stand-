@@ -41,9 +41,36 @@ export class TouchControls {
     this.fireOriginY = 0;
     this.fireLastX = 0;
     this.fireLastY = 0;
+    this._lastVibrateMs = 0;
 
     this._wireEvents();
     this.syncVisibility();
+  }
+
+  vibrateFire(weaponId) {
+    if ((!this.enabled && !this.isTouchDevice) || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') {
+      return;
+    }
+    const now = performance.now();
+    if (now - this._lastVibrateMs < 35) return;
+    this._lastVibrateMs = now;
+
+    const durations = {
+      pistol: 24,
+      smg: 14,
+      ar: 18,
+      shotgun: 52,
+      sniper: 56,
+      lmg: 20,
+      heavy: 28,
+      burst: 16,
+      rocket: 65,
+      rail: 52
+    };
+    const ms = durations[weaponId] || 20;
+    try {
+      navigator.vibrate(ms);
+    } catch {}
   }
 
   setMode(mode) {
