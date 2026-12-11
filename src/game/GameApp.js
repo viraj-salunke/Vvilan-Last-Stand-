@@ -1071,11 +1071,14 @@ export class GameApp {
             id: 'locked_container',
             type: 'container',
             pos: this.containerHandle.interactPos,
-            radius: 3.8,
-            holdTime: 1.35,
+            radius: 4.8,
+            holdTime: 1.1,
             label: 'BREACH SHIPPING CONTAINER',
             onComplete: () => {
               this.containerHandle.open();
+              if (this.touchControls.enabled && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                try { navigator.vibrate([30, 30, 55]); } catch {}
+              }
               const allyDef = ALLY_ROSTER.find((a) => a.id === m.allyId);
               this.allies.addAlly(m.allyId, this.containerHandle.spawnAllyPos);
               this.hud.setCampaignCounters(this.allies.getAliveAllies().length, this.campaign.liberatedBuildings);

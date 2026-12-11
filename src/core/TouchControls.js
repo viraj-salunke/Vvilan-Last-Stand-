@@ -26,6 +26,8 @@ export class TouchControls {
     this.btnGrenade = document.getElementById('btn-touch-grenade');
     this.btnWeapon = document.getElementById('btn-touch-weapon');
     this.btnInteract = document.getElementById('btn-touch-interact');
+    this.btnInteractFill = document.getElementById('btn-touch-interact-fill');
+    this.btnInteractLabel = document.getElementById('btn-touch-interact-label');
 
     this.moveTouchId = null;
     this.moveOriginX = 0;
@@ -42,6 +44,9 @@ export class TouchControls {
     this.fireLastX = 0;
     this.fireLastY = 0;
     this._lastVibrateMs = 0;
+    this._lastInteractLabel = '';
+    this._lastInteractPct = -1;
+    this._clearInteractHold = null;
 
     this._wireEvents();
     this.syncVisibility();
@@ -106,6 +111,7 @@ export class TouchControls {
     this.btnFireLeft?.classList.remove('active');
     this.fireBase?.classList.remove('active');
     if (this.btnFire) this.btnFire.style.transform = '';
+    if (this._clearInteractHold) this._clearInteractHold();
   }
 
   _wireEvents() {
@@ -342,23 +348,74 @@ export class TouchControls {
     };
 
     const bindHoldKey = (el, code) => {
+      let holdTouchId = null;
+      let mouseHolding = false;
+
+      const startHold = () => {
+        this.input.setVirtualKey(code, true);
+        el.classList.add('active');
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          try { navigator.vibrate(14); } catch {}
+        }
+      };
+
+      const stopHold = () => {
+        holdTouchId = null;
+        mouseHolding = false;
+        this.input.setVirtualKey(code, false);
+        el.classList.remove('active');
+      };
+
+      this._clearInteractHold = stopHold;
+
       el.addEventListener(
         'touchstart',
         (e) => {
           e.preventDefault();
           e.stopPropagation();
-          this.input.setVirtualKey(code, true);
-          el.classList.add('active');
+          if (holdTouchId !== null) return;
+          holdTouchId = e.changedTouches[0].identifier;
+          startHold();
         },
         { passive: false }
       );
-      const release = (e) => {
+
+      el.addEventListener(
+        'touchmove',
+        (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        },
+        { passive: false }
+      );
+
+      const releaseTouch = (e) => {
         e.preventDefault();
-        this.input.setVirtualKey(code, false);
-        el.classList.remove('active');
+        e.stopPropagation();
+        if (holdTouchId === null) return;
+        for (const t of e.changedTouches) {
+          if (t.identifier === holdTouchId) {
+            stopHold();
+            break;
+          }
+        }
       };
-      el.addEventListener('touchend', release, { passive: false });
-      el.addEventListener('touchcancel', release, { passive: false });
+      el.addEventListener('touchend', releaseTouch, { passive: false });
+      el.addEventListener('touchcancel', releaseTouch, { passive: false });
+
+      // Mouse fallback for DevTools testing / hybrid devices
+      el.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        mouseHolding = true;
+        startHold();
+      });
+      const releaseMouse = () => {
+        if (mouseHolding) stopHold();
+      };
+      el.addEventListener('mouseup', releaseMouse);
+      el.addEventListener('mouseleave', releaseMouse);
     };
 
     bindTap(this.btnAds, () => {
@@ -383,10 +440,32 @@ export class TouchControls {
 
     const showInteract = !!(promptItem || hasDialogue);
     this.btnInteract.classList.toggle('hidden', !showInteract);
+    if (!showInteract) {
+      if (this._clearInteractHold) this._clearInteractHold();
+      if (this._lastInteractPct !== 0 && this.btnInteractFill) {
+        this._lastInteractPct = 0;
+        this.btnInteractFill.style.width = '0%';
+      }
+      return;
+    }
+
+    let nextLabel = '';
+    let nextPct = 0;
     if (promptItem) {
-      this.btnInteract.textContent = promptItem.holdTime > 0 ? `HOLD: ${promptItem.label}` : promptItem.label;
+      nextLabel = promptItem.holdTime > 0 ? `HOLD: ${promptItem.label}` : promptItem.label;
+      nextPct = promptItem.holdTime > 0 ? Math.min(100, Math.max(0, Math.round((promptItem.progress || 0) * 100))) : 0;
     } else if (hasDialogue) {
-      this.btnInteract.textContent = 'NEXT LINE';
+      nextLabel = 'NEXT LINE';
+    }
+
+    if (nextLabel !== this._lastInteractLabel) {
+      this._lastInteractLabel = nextLabel;
+      const target = this.btnInteractLabel || this.btnInteract;
+      target.textContent = nextLabel;
+    }
+    if (nextPct !== this._lastInteractPct && this.btnInteractFill) {
+      this._lastInteractPct = nextPct;
+      this.btnInteractFill.style.width = `${nextPct}%`;
     }
   }
 }

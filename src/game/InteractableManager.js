@@ -207,7 +207,7 @@ export class InteractableManager {
           promptCandidate = it;
         }
       } else {
-        it.progress = Math.max(0, it.progress - dt * 1.5);
+        it.progress = Math.max(0, it.progress - dt * 0.9);
       }
     }
 
@@ -231,7 +231,7 @@ export class InteractableManager {
             return null;
           }
         } else {
-          promptCandidate.progress = Math.max(0, promptCandidate.progress - dt * 1.4);
+          promptCandidate.progress = Math.max(0, promptCandidate.progress - dt * 0.75);
         }
       }
     }
