@@ -299,7 +299,7 @@ export class GameApp {
       this.startNewCampaign();
     });
 
-    // Briefing Deploy / Debrief Next
+    // Debrief Next (skip redundant pre-mission briefing modal and deploy directly)
     document.getElementById('btn-deploy').addEventListener('click', () => {
       this.audio.playUiBlip(940);
       if (this.state === 'DEBRIEF') {
@@ -308,7 +308,7 @@ export class GameApp {
           this.campaign.missionIndex = nextIdx;
           this.campaign.highestUnlockedIndex = Math.max(this.campaign.highestUnlockedIndex, nextIdx);
           this._saveProgress();
-          this.showMissionBriefing(nextIdx);
+          this.deployMission(nextIdx);
         } else {
           this.showVictory();
         }
@@ -585,7 +585,7 @@ export class GameApp {
     };
     this.weapons.resetForCampaign(['pistol']);
     this._saveProgress();
-    this.showMissionBriefing(0);
+    this.deployMission(0);
   }
 
   _formatSquadSummary() {
@@ -614,26 +614,8 @@ export class GameApp {
   }
 
   showMissionBriefing(index) {
-    this.state = 'BRIEFING';
-    this.audio.stopAmbientWar();
-    if (this.player.controls.isLocked) this.player.controls.unlock();
-
-    const m = MISSIONS[index];
-    this._showScreen('briefing');
-    document.getElementById('debrief-stats').classList.add('hidden');
-    document.getElementById('briefing-kicker').textContent = 'TACTICAL TRANSMISSION // BRIEFING';
-    document.getElementById('briefing-title').textContent = `MISSION ${String(m.id).padStart(2, '0')} // ${m.title.toUpperCase()}`;
-    document.getElementById('briefing-region').textContent = `SECTOR: ${m.region}`;
-    document.getElementById('briefing-badge').textContent = m.act;
-    document.getElementById('briefing-objective').textContent = m.objectiveSummary;
-    document.getElementById('briefing-squad').textContent = this._formatSquadSummary();
-    document.getElementById('briefing-weapons').textContent = this.campaign.unlockedWeapons
-      .map((id) => WEAPONS[id]?.shortName || id)
-      .join(', ');
-    document.getElementById('briefing-reward').textContent = m.rewardLabel;
-    document.getElementById('btn-deploy-label').textContent = 'DEPLOY TO SECTOR';
-
-    this._runTypewriter(document.getElementById('briefing-text'), m.briefing);
+    // Pre-mission briefing screen removed: drop straight into live gameplay with upper-left HUD objectives
+    this.deployMission(index);
   }
 
   showMissionDebrief() {
@@ -662,7 +644,7 @@ export class GameApp {
     document.getElementById('stat-time').textContent = `${mins}:${secs}`;
 
     const hasNext = this.campaign.missionIndex + 1 < MISSIONS.length;
-    document.getElementById('btn-deploy-label').textContent = hasNext ? 'NEXT MISSION BRIEFING' : 'CAMPAIGN EPILOGUE';
+    document.getElementById('btn-deploy-label').textContent = hasNext ? 'DEPLOY NEXT MISSION' : 'CAMPAIGN EPILOGUE';
 
     const casualtyLine =
       this.missionFallenNames.length > 0

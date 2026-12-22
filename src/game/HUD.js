@@ -118,7 +118,7 @@ export class HUD {
   }
 
   setObjective(missionNum, title, objectiveText, subProgress = '') {
-    this.elMissionNum.textContent = `MISSION ${String(missionNum).padStart(2, '0')} // ${title.toUpperCase()}`;
+    this.elMissionNum.textContent = `M${String(missionNum).padStart(2, '0')} · ${title.toUpperCase()}`;
     this.elObjective.textContent = objectiveText;
     this.elSubProgress.textContent = subProgress;
   }
