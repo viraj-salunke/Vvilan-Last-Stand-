@@ -59,63 +59,161 @@ export class AllyManager {
     const group = new THREE.Group();
     group.position.copy(pos);
 
-    const allyCamo = TextureLibrary.getCamoTexture('ally_navy', '#1e3a5f', '#0f172a', '#2563eb', 2);
+    const bumpTex = TextureLibrary.getFabricBumpTexture();
+    const allyCamo = TextureLibrary.getCamoTexture('ally_navy', '#1f4068', '#0f172a', '#2563eb', 2);
     const armorMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       map: allyCamo,
-      roughness: 0.48,
-      metalness: 0.35
+      bumpMap: bumpTex || undefined,
+      bumpScale: bumpTex ? 0.015 : 0,
+      roughness: 0.62,
+      metalness: 0.22
     });
     const vestMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      map: TextureLibrary.getCarbonTexture('#141c28'),
-      roughness: 0.55,
-      metalness: 0.4
+      map: TextureLibrary.getCarbonTexture('#151f2e'),
+      bumpMap: bumpTex || undefined,
+      bumpScale: bumpTex ? 0.02 : 0,
+      roughness: 0.56,
+      metalness: 0.35
     });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+    const gearMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.25 });
+    const bootMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85, metalness: 0.15 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.48, metalness: 0.6 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0x9c7860, roughness: 0.82, metalness: 0.05 });
     const cyanMat = new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
       emissive: 0x38bdf8,
-      emissiveIntensity: 0.9
+      emissiveIntensity: 0.95
     });
 
-    const legGeo = new THREE.BoxGeometry(0.21, 0.72, 0.22);
+    // Grounded contact shadow disc
+    const shadowTex = TextureLibrary.getContactShadowTexture();
+    if (shadowTex) {
+      const shadowDisc = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.12, 1.12),
+        new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.78 })
+      );
+      shadowDisc.rotation.x = -Math.PI * 0.5;
+      shadowDisc.position.y = 0.025;
+      group.add(shadowDisc);
+    }
+
+    // Articulated legs + kneepads + boots
+    const legGeo = new THREE.CylinderGeometry(0.11, 0.09, 0.72, 10);
+    const kneeGeo = new THREE.BoxGeometry(0.13, 0.11, 0.08);
+    const bootGeo = new THREE.BoxGeometry(0.16, 0.13, 0.28);
     const leftLeg = new THREE.Mesh(legGeo, armorMat);
-    leftLeg.position.set(-0.15, 0.36, 0);
+    leftLeg.position.set(-0.15, 0.39, 0);
+    const lKnee = new THREE.Mesh(kneeGeo, bootMat);
+    lKnee.position.set(0, 0.04, 0.085);
+    const lBoot = new THREE.Mesh(bootGeo, bootMat);
+    lBoot.position.set(0, -0.32, 0.05);
+    leftLeg.add(lKnee, lBoot);
+
     const rightLeg = new THREE.Mesh(legGeo, armorMat);
-    rightLeg.position.set(0.15, 0.36, 0);
+    rightLeg.position.set(0.15, 0.39, 0);
+    const rKnee = new THREE.Mesh(kneeGeo, bootMat);
+    rKnee.position.set(0, 0.04, 0.085);
+    const rBoot = new THREE.Mesh(bootGeo, bootMat);
+    rBoot.position.set(0, -0.32, 0.05);
+    rightLeg.add(rKnee, rBoot);
 
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.76, 0.34), armorMat);
-    torso.position.set(0, 1.1, 0);
+    // Belt + pouches + contoured torso + plate carrier + radio pack
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.25, 0.11, 12), bootMat);
+    belt.position.set(0, 0.76, 0);
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.23, 0.72, 12), armorMat);
+    torso.scale.set(1.06, 1, 0.72);
+    torso.position.set(0, 1.12, 0);
+    const vest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.34), vestMat);
+    vest.position.set(0, 1.15, 0.02);
 
-    const vest = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.5, 0.4), vestMat);
-    vest.position.set(0, 1.14, 0);
+    const pouches = new THREE.Group();
+    for (let i = -1; i <= 1; i++) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.15, 0.08), gearMat);
+      p.position.set(i * 0.125, 1.0, 0.21);
+      pouches.add(p);
+    }
 
-    const pauldronL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.35), vestMat);
-    pauldronL.position.set(-0.35, 1.34, 0);
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 0.17), gearMat);
+    pack.position.set(0, 1.18, -0.22);
+    const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.48, 5), darkMat);
+    antenna.position.set(0.12, 1.54, -0.22);
+    antenna.rotation.x = -0.1;
+
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.11, 10), vestMat);
+    collar.position.set(0, 1.48, 0);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.055, 0.03), cyanMat);
+    stripe.position.set(0, 1.27, 0.2);
+
+    // Shoulders + articulated arms + gloves
+    const pauldronL = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), vestMat);
+    pauldronL.scale.set(0.9, 1.0, 1.1);
+    pauldronL.position.set(-0.32, 1.35, 0);
     const pauldronR = pauldronL.clone();
-    pauldronR.position.x = 0.35;
+    pauldronR.position.x = 0.32;
 
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.41), cyanMat);
-    stripe.position.set(0, 1.24, 0);
+    const armGeo = new THREE.CylinderGeometry(0.075, 0.064, 0.4, 8);
+    const leftArm = new THREE.Mesh(armGeo, armorMat);
+    leftArm.position.set(-0.32, 1.15, 0.13);
+    leftArm.rotation.set(0.95, 0, -0.45);
+    const rightArm = new THREE.Mesh(armGeo, armorMat);
+    rightArm.position.set(0.33, 1.15, 0.11);
+    rightArm.rotation.set(1.15, 0, 0.1);
+    const lGlove = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), bootMat);
+    lGlove.position.set(0.14, 1.12, 0.4);
+    const rGlove = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), bootMat);
+    rGlove.position.set(0.3, 1.09, 0.24);
 
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), vestMat);
-    head.position.set(0, 1.68, 0);
+    // Head + balaclava + rounded FAST helmet + NVG mount + headset + curved cyan visor
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.175, 14, 12), skinMat);
+    head.scale.set(0.95, 1.06, 1.0);
+    head.position.set(0, 1.67, 0);
+    const balaclava = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.15, 0.13, 12), bootMat);
+    balaclava.position.set(0, 1.6, 0.01);
+    const helmet = new THREE.Mesh(
+      new THREE.SphereGeometry(0.205, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      vestMat
+    );
+    helmet.position.set(0, 1.7, -0.01);
+    const nvgMount = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.065, 0.055), darkMat);
+    nvgMount.position.set(0, 1.82, 0.17);
+    const earL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.045, 10), gearMat);
+    earL.rotation.z = Math.PI * 0.5;
+    earL.position.set(-0.18, 1.66, 0);
+    const earR = earL.clone();
+    earR.position.x = 0.18;
+    const visor = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.175, 0.17, 0.07, 12, 1, true, -0.95, 1.9),
+      cyanMat
+    );
+    visor.position.set(0, 1.68, 0.025);
 
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.08), cyanMat);
-    visor.position.set(0, 1.7, 0.16);
-
-    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.62), darkMat);
-    gun.position.set(0.32, 1.16, 0.28);
+    // Detailed ally rifle
+    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.105, 0.44), darkMat);
+    gun.position.set(0.26, 1.15, 0.36);
+    const gunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.32, 8), darkMat);
+    gunBarrel.rotation.x = Math.PI * 0.5;
+    gunBarrel.position.set(0.26, 1.17, 0.68);
+    const gunMag = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.14, 0.075), gearMat);
+    gunMag.position.set(0.26, 1.05, 0.33);
+    gunMag.rotation.x = -0.2;
+    const gunOptic = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.05, 0.11), darkMat);
+    gunOptic.position.set(0.26, 1.23, 0.33);
 
     // Subtle floating ally chevron diamond above head
     const marker = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.14, 0),
+      new THREE.OctahedronGeometry(0.12, 0),
       new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
     );
-    marker.position.set(0, 2.25, 0);
+    marker.position.set(0, 2.22, 0);
 
-    group.add(leftLeg, rightLeg, torso, vest, pauldronL, pauldronR, stripe, head, visor, gun, marker);
+    group.add(
+      leftLeg, rightLeg, belt, torso, vest, pouches, pack, antenna, collar, stripe,
+      pauldronL, pauldronR, leftArm, rightArm, lGlove, rGlove,
+      head, balaclava, helmet, nvgMount, earL, earR, visor,
+      gun, gunBarrel, gunMag, gunOptic, marker
+    );
     this.scene.add(group);
 
     const manager = this;

@@ -119,8 +119,14 @@ export class LevelBuilder {
     this._addBoxBlock(-hw, wh * 0.5, 0, 2, wh, size.d, wallMat);
     this._addBoxBlock(hw, wh * 0.5, 0, 2, wh, size.d, wallMat);
 
-    // Surrounding cityscape silhouettes beyond perimeter for atmosphere
-    const bgMat = new THREE.MeshStandardMaterial({ color: theme.bgBuilding || 0x0f172a, roughness: 0.9 });
+    // Surrounding cityscape silhouettes beyond perimeter with illuminated window facades
+    const facadeTex = TextureLibrary.getBuildingFacadeTexture(theme.bgBuilding || 0x0f172a, theme.accent || 0xfbbf24);
+    const bgMat = new THREE.MeshStandardMaterial({
+      color: facadeTex ? 0xffffff : (theme.bgBuilding || 0x0f172a),
+      map: facadeTex || undefined,
+      roughness: 0.78,
+      metalness: 0.22
+    });
     for (let i = 0; i < 34; i++) {
       const ang = (i / 34) * Math.PI * 2;
       const dist = Math.max(hw, hd) + 14 + (i % 4) * 9;
@@ -232,32 +238,71 @@ export class LevelBuilder {
     const group = new THREE.Group();
     group.position.copy(pos);
 
-    const uniMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.65 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.35 });
+    const uniMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.65, metalness: 0.18 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.45, metalness: 0.7 });
     const skinMat = new THREE.MeshStandardMaterial({ color: 0xd6b59c, roughness: 0.8 });
 
+    // Grounded contact shadow disc
+    const shadowTex = TextureLibrary.getContactShadowTexture();
+    if (shadowTex) {
+      const sDisc = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.2, 2.0),
+        new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.82 })
+      );
+      sDisc.rotation.x = -Math.PI * 0.5;
+      sDisc.position.set(0, 0.025, 0.15);
+      group.add(sDisc);
+    }
+
     // Kneeling / slumped General leaning against tactical crate
+    const crateTex = TextureLibrary.getCrateTexture(0x334155, 0xf59e0b);
     const crate = new THREE.Mesh(
       new THREE.BoxGeometry(1.4, 0.95, 1.1),
-      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })
+      new THREE.MeshStandardMaterial({ color: 0xffffff, map: crateTex || undefined, roughness: 0.78 })
     );
     crate.position.set(0, 0.48, -0.7);
     group.add(crate);
 
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.38), uniMat);
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.23, 0.72, 12), uniMat);
+    torso.scale.set(1.1, 1, 0.76);
     torso.position.set(0, 0.62, 0);
     torso.rotation.x = 0.25;
-    const medal = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.06), goldMat);
-    medal.position.set(0.14, 0.74, 0.2);
+    const epL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.12), goldMat);
+    epL.position.set(-0.28, 0.92, 0.06);
+    const epR = epL.clone();
+    epR.position.x = 0.28;
+    const medal = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.04), goldMat);
+    medal.position.set(0.13, 0.72, 0.22);
 
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), skinMat);
+    const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.062, 0.48, 8), uniMat);
+    armL.position.set(-0.32, 0.54, 0.18);
+    armL.rotation.set(0.75, 0, -0.35);
+    const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.062, 0.48, 8), uniMat);
+    armR.position.set(0.32, 0.46, 0.22);
+    armR.rotation.set(1.1, 0, 0.25);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.165, 14, 12), skinMat);
+    head.scale.set(0.95, 1.06, 1.0);
     head.position.set(0, 1.12, 0.1);
 
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.38), uniMat);
-    cap.position.set(0, 1.3, 0.1);
+    const capCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.17, 0.11, 14), uniMat);
+    capCrown.position.set(0, 1.28, 0.1);
+    const capBrim = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.025, 0.16), darkMat);
+    capBrim.position.set(0, 1.23, 0.24);
+    const capBadge = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), goldMat);
+    capBadge.position.set(0, 1.29, 0.26);
 
-    const legs = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.3, 0.72), uniMat);
-    legs.position.set(0, 0.16, 0.28);
+    const legGeo = new THREE.CylinderGeometry(0.105, 0.09, 0.65, 10);
+    const legL = new THREE.Mesh(legGeo, uniMat);
+    legL.position.set(-0.15, 0.17, 0.34);
+    legL.rotation.x = Math.PI * 0.48;
+    const legR = new THREE.Mesh(legGeo, uniMat);
+    legR.position.set(0.15, 0.17, 0.32);
+    legR.rotation.set(Math.PI * 0.48, 0.18, 0);
+    const sidearm = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.09, 0.24), darkMat);
+    sidearm.position.set(0.42, 0.06, 0.45);
+    sidearm.rotation.set(0, -0.5, Math.PI * 0.45);
 
     // Emergency flare on ground
     const flare = new THREE.PointLight(0xf59e0b, 12, 12);
@@ -268,7 +313,7 @@ export class LevelBuilder {
     );
     flareMesh.position.set(0.75, 0.14, 0.6);
 
-    group.add(torso, medal, head, cap, legs, flare, flareMesh);
+    group.add(torso, epL, epR, medal, armL, armR, head, capCrown, capBrim, capBadge, legL, legR, sidearm, flare, flareMesh);
     this.levelGroup.add(group);
     this.world.addBox(pos.x, 0.5, pos.z - 0.7, 1.4, 1.0, 1.1);
 

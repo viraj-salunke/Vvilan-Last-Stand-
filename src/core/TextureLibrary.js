@@ -231,13 +231,53 @@ class TextureLibraryImpl {
     const bot = `#${bottomHex.toString(16).padStart(6, '0')}`;
 
     const tex = this._makeCanvas(
-      128,
+      256,
       256,
       (ctx, w, h) => {
         const g = ctx.createLinearGradient(0, 0, 0, h);
         g.addColorStop(0, top);
-        g.addColorStop(0.58, bot);
+        g.addColorStop(0.45, bot);
+        g.addColorStop(0.54, '#3b4a62');
+        g.addColorStop(0.65, bot);
         g.addColorStop(1, bot);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle high-altitude wispy cloud bands
+        ctx.globalAlpha = 0.08;
+        ctx.fillStyle = '#e2e8f0';
+        for (let i = 0; i < 18; i++) {
+          const cx = ((i * 53) % w);
+          const cy = 30 + ((i * 29) % 85);
+          const cw = 36 + ((i * 17) % 64);
+          ctx.fillRect(cx, cy, cw, 3 + (i % 4));
+        }
+        ctx.globalAlpha = 1.0;
+      },
+      1,
+      1
+    );
+    if (tex) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+    }
+
+    this.cache.set(id, tex);
+    return tex;
+  }
+
+  getContactShadowTexture() {
+    const id = 'contact_shadow';
+    if (this.cache.has(id)) return this.cache.get(id);
+
+    const tex = this._makeCanvas(
+      128,
+      128,
+      (ctx, w, h) => {
+        const g = ctx.createRadialGradient(w * 0.5, h * 0.5, 4, w * 0.5, h * 0.5, w * 0.5);
+        g.addColorStop(0, 'rgba(0,0,0,0.68)');
+        g.addColorStop(0.55, 'rgba(0,0,0,0.32)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
       },
@@ -248,6 +288,76 @@ class TextureLibraryImpl {
       tex.wrapS = THREE.ClampToEdgeWrapping;
       tex.wrapT = THREE.ClampToEdgeWrapping;
     }
+
+    this.cache.set(id, tex);
+    return tex;
+  }
+
+  getFabricBumpTexture() {
+    const id = 'fabric_bump';
+    if (this.cache.has(id)) return this.cache.get(id);
+
+    const tex = this._makeCanvas(
+      128,
+      128,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, w, h);
+        for (let y = 0; y < h; y += 4) {
+          for (let x = 0; x < w; x += 4) {
+            ctx.fillStyle = (x + y) % 8 === 0 ? '#9c9c9c' : '#646464';
+            ctx.fillRect(x, y, 2, 2);
+          }
+        }
+      },
+      3,
+      3
+    );
+
+    this.cache.set(id, tex);
+    return tex;
+  }
+
+  getBuildingFacadeTexture(baseHex = 0x0f172a, litHex = 0xfbbf24) {
+    const id = `facade_${baseHex}_${litHex}`;
+    if (this.cache.has(id)) return this.cache.get(id);
+
+    const base = `#${baseHex.toString(16).padStart(6, '0')}`;
+    const lit = `#${litHex.toString(16).padStart(6, '0')}`;
+
+    const tex = this._makeCanvas(
+      128,
+      256,
+      (ctx, w, h) => {
+        ctx.fillStyle = base;
+        ctx.fillRect(0, 0, w, h);
+
+        let seed = (baseHex % 997) + 41;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+
+        // Distant tower windows grid
+        for (let y = 10; y < h - 14; y += 14) {
+          for (let x = 8; x < w - 10; x += 12) {
+            const r = rand();
+            if (r < 0.24) {
+              ctx.fillStyle = r < 0.1 ? lit : '#7dd3fc';
+              ctx.globalAlpha = 0.35 + rand() * 0.4;
+              ctx.fillRect(x, y, 6, 8);
+            } else {
+              ctx.fillStyle = 'rgba(0,0,0,0.35)';
+              ctx.globalAlpha = 1.0;
+              ctx.fillRect(x, y, 6, 8);
+            }
+          }
+        }
+        ctx.globalAlpha = 1.0;
+      },
+      1,
+      1
+    );
 
     this.cache.set(id, tex);
     return tex;
